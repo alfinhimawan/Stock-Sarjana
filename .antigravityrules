@@ -162,7 +162,7 @@ stock_thresholds(id SERIAL PK, scope VARCHAR(5) NOT NULL CHECK (scope IN ('total
       item_id SMALLINT NULL REFERENCES items(id), min_stock INTEGER NOT NULL CHECK (min_stock >= 0),
       ds_default_value INTEGER NOT NULL, source VARCHAR(10) NOT NULL CHECK (source IN ('ds_default','manual')),
       updated_by UUID REFERENCES users(id), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-      UNIQUE (scope, item_id),
+      UNIQUE NULLS NOT DISTINCT (scope, item_id),                -- PG 15+: cegah duplikat ('total', NULL) saat seed ulang
       CHECK ((scope='total' AND item_id IS NULL) OR (scope='item' AND item_id IS NOT NULL)));
 
 -- 008  (checklist: riwayat hasil Gen AI WAJIB tersimpan)
@@ -185,7 +185,7 @@ purchase_recommendations(id UUID PK DEFAULT gen_random_uuid(), as_of_date DATE N
 v_daily_usage_unified(tanggal, pemakaian_ayam, sumber)  -- sumber: 'aplikasi' | 'data_science'
   -- app  = SUM(stock_out_items.quantity) per usage_date WHERE stock_out.is_dummy = false
   -- ds   = ds_pemakaian_ayam_harian.pemakaian_ayam
-  -- FULL OUTER JOIN ON tanggal; COALESCE(app, ds)
+  -- FULL OUTER JOIN ON tanggal; COALESCE(app.pemakaian_ayam, ds.pemakaian_ayam)::INTEGER (hindari BIGINT string di driver pg)
 
 -- 011 (T2 — jalankan hanya di Fase 9)
 dretail_uploads(id UUID PK, filename VARCHAR(255), date_from DATE, date_to DATE, row_count INT, uploaded_by UUID, created_at TIMESTAMPTZ DEFAULT now());
@@ -194,6 +194,11 @@ menu_chicken_mapping(id SERIAL PK, menu_name VARCHAR(150) UNIQUE NOT NULL, poton
 ```
 
 Seed: `001_items.sql` (6 potongan, `code` kebab-case: `dada-tulang`, `paha-atas`, `paha-bawah`, `sayap`, `menthok`, `dada-lembut`); `002_thresholds_from_ds.sql` (1 baris `total` + 6 baris `item`, nilai dari `ds_safety_stock_parameter`, `source='ds_default'`, `ds_default_value` = nilai DS).
+
+**Catatan teknis wajib migrasi (Fase P1):**
+1. Urutan eksekusi skrip DB wajib `npm run db:load-ds && npm run db:migrate && npm run db:seed` agar tabel `ds_pemakaian_ayam_harian` sudah tersedia sebelum migrasi `010` membuat view `v_daily_usage_unified`.
+2. Migrasi `007` (`stock_thresholds`) wajib memakai `UNIQUE NULLS NOT DISTINCT (scope, item_id)` (PostgreSQL 15+ / Neon) agar baris `('total', NULL)` tidak tergandakan saat seed dijalankan ulang.
+3. Migrasi `010` (`v_daily_usage_unified`) wajib melakukan cast `COALESCE(app.pemakaian_ayam, ds.pemakaian_ayam)::INTEGER` agar hasil agregasi `SUM()` tidak dikembalikan sebagai string `BIGINT` oleh driver `pg`.
 
 ## 6. Aturan bisnis & rumus (hanya di `services/` & `services/calculators/`)
 
@@ -339,7 +344,7 @@ Tenggat acuan dari Project Plan: alur utama terhubung **10 Des**, code freeze **
 | Fase | Isi | Definition of Done | Acuan tanggal |
 |---|---|---|---|
 | **P0 Scaffold** | Struktur folder monorepo, `.gitignore`, ESLint dengan aturan dependensi layer, `package.json`, `config/*`, `app.js`/`server.js`, `GET /api/v1/health`, handler 404/error, format respons | `npm run dev` jalan; health 200; error 404 berbentuk JSON seragam | 6–7 Des |
-| **P1 Database** | Migrasi 001–010, seed items & thresholds, `load-ds-data.js`, `create-coordinator.js`, repository dasar | `npm run db:migrate && db:load-ds && db:seed` sukses di Neon; `ds_*` terisi (1.065 / 7 baris); tidak ada tulis ke `ds_*` dari app | 7 Des |
+| **P1 Database** | Migrasi 001–010, seed items & thresholds, `load-ds-data.js`, `create-coordinator.js`, repository dasar | `npm run db:load-ds && npm run db:migrate && npm run db:seed` sukses di Neon; `ds_*` terisi (1.065 / 7 baris); tidak ada tulis ke `ds_*` dari app | 7 Des |
 | **P2 Auth (W8)** | login, `/auth/me`, JWT middleware, rate limit login, validator | rute terkunci tanpa token (401); sandi salah -> pesan jelas | 7 Des |
 | **P3 Stok masuk/keluar (W9)** | stock-opening, stock-in, stock-out (+transaksi terkunci), riwayat/movements, ringkasan pembelian | skenario §10 W9 lulus; tidak mungkin stok negatif | 8 Des |
 | **P4 Sisa, peringatan, opname (W10)** | balance, thresholds (+patch/reset), alert, opname | skenario §10 W10 lulus; ambang default cocok DS (100; 23/22/23/21/13/10) | 8–9 Des |

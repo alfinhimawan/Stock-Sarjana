@@ -6,7 +6,9 @@ module.exports = {
   migrationsTable: 'pgmigrations',
   direction: 'up',
   checkOrder: true,
-  ssl: process.env.DATABASE_URL && process.env.DATABASE_URL.includes('sslmode=require')
-    ? { rejectUnauthorized: false }
-    : undefined,
+  ignorePattern: '^\\.',
+  ssl:
+    process.env.DATABASE_URL && process.env.DATABASE_URL.includes('sslmode=require')
+      ? { rejectUnauthorized: false }
+      : undefined,
 };

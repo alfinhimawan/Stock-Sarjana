@@ -15,10 +15,12 @@
     "format": "prettier --write .",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
-    "db:migrate": "node-pg-migrate up -f node-pg-migrate.config.js",
-    "db:migrate:down": "node-pg-migrate down -f node-pg-migrate.config.js",
+    "db:migrate": "node-pg-migrate up -m db/migrations -t pgmigrations --envPath .env --check-order --ignore-pattern '^\\.'",
+    "db:migrate:down": "node-pg-migrate down -m db/migrations -t pgmigrations --envPath .env --ignore-pattern '^\\.'",
     "db:load-ds": "node scripts/load-ds-data.js",
-    "db:seed": "node scripts/seed.js"
+    "db:seed": "node scripts/seed.js",
+    "db:create-coordinator": "node scripts/create-coordinator.js",
+    "db:purge-demo": "node scripts/purge-demo-data.js"
   },
   "dependencies": {
     "axios": "^1.7.9",

@@ -95,7 +95,7 @@ tests/ contracts/ db/ scripts/
 - Query SQL **wajib terparameter** (`$1, $2`). Dilarang string-concat/template untuk nilai.
 - Mutasi stok yang memeriksa sisa (stok keluar) **wajib dalam satu transaksi** dengan penguncian (`SELECT ... FOR UPDATE` pada baris `items` terkait) agar tidak ada stok negatif karena klik ganda/balapan.
 - Tidak ada `console.log`; gunakan `logger`. Jangan log password, token, atau isi gambar.
-- Commit: Conventional Commits (`feat(core-api): ...`). Branch: `feat/w9-stock-in`, `fix/...`. Satu PR = satu kode W/T.
+- Commit: Conventional Commits (`feat(core-api): ...`). **Alur kerja Git (P1–P9): bekerja langsung di branch `main` tanpa membuat feature branch baru**; commit dan `git push origin main` dilakukan langsung setelah lint & seluruh test lulus hijau.
 
 ## 5. Skema database
 
@@ -330,16 +330,17 @@ AI_SCAN_TIMEOUT_MS=20000
 
 ## 11. Perilaku agen saat bekerja
 
-1. Kerjakan **satu fase** (bagian 12) per sesi; selesaikan, jalankan test, lalu berhenti dan ringkas perubahan.
-2. Sebelum membuat file, cek apakah sudah ada di pohon folder (Artifact 1). Jangan membuat folder/layer baru di luar daftar.
-3. Jangan menambah dependensi tanpa alasan tertulis; utamakan daftar di bagian 3.
-4. Jangan mengubah `contracts/` atau `data-science/` tanpa instruksi eksplisit.
-5. Bila ada hal pada bagian 13 ("Keputusan terbuka") yang dibutuhkan kode, pakai nilai default yang tertulis **dan** tandai dengan komentar `// TODO(konfirmasi): ...`.
-6. Tutup tiap fase dengan: daftar file yang dibuat, cara menjalankan test, dan checklist Definition of Done fase tersebut.
+1. Kerjakan **satu fase** (bagian 12) secara tuntas langsung di branch **`main`** (tanpa membuat feature branch baru).
+2. **Eksekusi & pengujian otomatis penuh:** agen WAJIB menjalankan sendiri seluruh perintah terminal (`npm run lint`, `npm test`, skrip database bila `DATABASE_URL` valid, serta `git commit` dan `git push origin main`) dan memverifikasi hasilnya 100% hijau sebelum melapor. Jangan meminta pengguna menjalankan perintah CLI secara manual.
+3. Sebelum membuat file, cek apakah sudah ada di pohon folder (Artifact 1). Jangan membuat folder/layer baru di luar daftar.
+4. Jangan menambah dependensi tanpa alasan tertulis; utamakan daftar di bagian 3.
+5. Jangan mengubah `contracts/`, `data-science/`, atau `ai-service/` tanpa instruksi eksplisit.
+6. Bila ada hal pada bagian 13 ("Keputusan terbuka") yang dibutuhkan kode, pakai nilai default yang tertulis **dan** tandai dengan komentar `// TODO(konfirmasi): ...`.
+7. Tutup tiap fase dengan: daftar file yang dibuat, hasil verifikasi lint/test/push otomatis, dan checklist Definition of Done fase tersebut.
 
-## 12. Fase eksekusi (prompting bertahap di Antigravity)
+## 12. Fase eksekusi (langsung di `main`, eksekusi & verifikasi otomatis penuh)
 
-Tenggat acuan dari Project Plan: alur utama terhubung **10 Des**, code freeze **18 Des**.
+Tenggat acuan dari Project Plan: alur utama terhubung **10 Des**, code freeze **18 Des**. Setiap fase diselesaikan, diverifikasi (`npm run lint`, `npm test`, dan skrip DB bila relevan), lalu langsung di-`commit` dan di-`push` ke `origin main`.
 
 | Fase | Isi | Definition of Done | Acuan tanggal |
 |---|---|---|---|

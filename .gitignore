@@ -1,0 +1,61 @@
+# ==============================================================================
+# StokSarjana (Tim A26-CS281) — Monorepo .gitignore
+# ==============================================================================
+
+# 1. Kredensial & environment (hanya .env.example yang boleh di-commit)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# 2. Dependensi & hasil build (Node.js / Vite / Jest)
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# 3. Python & Jupyter (ai-service & data-science)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# 4. Data mentah & privasi UMKM (WAJIB sesuai Project Plan & Use Case)
+Data Mentah AGS/
+**/data/raw/
+Kalender Akademik UNY/
+uploads/
+tmp/
+foto-nota/
+
+# Foto/scan nota asli (izinkan hanya grafik resmi DS di data-science/reports/figures/)
+*.jpg
+*.jpeg
+*.png
+*.webp
+!data-science/reports/figures/*.jpg
+!data-science/reports/figures/*.jpeg
+!data-science/reports/figures/*.png
+!data-science/reports/figures/*.webp
+
+# File mentah kasir D'Retail & Excel pembelian (izinkan hanya Checklist Tech Stack resmi)
+*.xlsx
+*.xls
+!docs/\[Asah 2026\] Checklist Tech Stack.xlsx
+
+# PDF stok mentah / hasil scan nota (izinkan hanya panduan pengguna resmi W14)
+*.pdf
+!docs/user-guide/*.pdf
+
+# 5. File sistem OS, editor, & log
+.DS_Store
+__MACOSX/
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log

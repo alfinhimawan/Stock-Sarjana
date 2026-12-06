@@ -1,0 +1,9 @@
+# ==============================================================================
+# CODEOWNERS — StokSarjana (Tim A26-CS281)
+# Dinonaktifkan sementara agar GitHub tidak menampilkan error validasi sebelum
+# seluruh username GitHub asli anggota tim dikumpulkan.
+# Hapus tanda '#' dan ganti dengan username GitHub asli bila sudah lengkap.
+# ==============================================================================
+# /ai-fullstack/ @alfin-github @naufal-github
+# /data-science/ @anggara-github @afzaal-github
+# /ai-service/   @alvito-github @glenferdinza-github

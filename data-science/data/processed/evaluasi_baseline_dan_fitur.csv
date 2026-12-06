@@ -1,0 +1,16 @@
+segmen_evaluasi,model,jumlah_hari,mae,rmse,prediksi_minimum,prediksi_maksimum
+"val (Jul-Sep 2026, 92 hari)",Fallback Rata-rata 7 Hari Buka Terakhir,92,61.02,102.66,0.0,367.86
+"val (Jul-Sep 2026, 92 hari)",Baseline Hari dalam Seminggu (train),92,102.22,118.38,0.0,244.24
+"val (Jul-Sep 2026, 92 hari)",Baseline Hari dalam Seminggu (28 hari terakhir),92,45.67,75.1,0.0,391.25
+"val (Jul-Sep 2026, 92 hari)",Random Forest (Tanpa Fitur Kalender Akademik),92,58.55,89.93,0.0,378.78
+"val (Jul-Sep 2026, 92 hari)",Random Forest (Dengan Fitur Kalender Akademik & Rezim),92,53.83,84.92,0.0,377.78
+"test (Okt-Des 2026, 62 hari)",Fallback Rata-rata 7 Hari Buka Terakhir,62,49.91,82.1,0.0,343.71
+"test (Okt-Des 2026, 62 hari)",Baseline Hari dalam Seminggu (train),62,57.93,76.02,0.0,244.24
+"test (Okt-Des 2026, 62 hari)",Baseline Hari dalam Seminggu (28 hari terakhir),62,29.31,44.65,0.0,402.5
+"test (Okt-Des 2026, 62 hari)",Random Forest (Tanpa Fitur Kalender Akademik),62,29.33,43.62,0.0,350.69
+"test (Okt-Des 2026, 62 hari)",Random Forest (Dengan Fitur Kalender Akademik & Rezim),62,26.32,41.95,0.0,349.16
+test_aktual_nov2026 (30 hari),Fallback Rata-rata 7 Hari Buka Terakhir,30,36.71,52.35,0.0,274.0
+test_aktual_nov2026 (30 hari),Baseline Hari dalam Seminggu (train),30,38.87,47.04,0.0,244.24
+test_aktual_nov2026 (30 hari),Baseline Hari dalam Seminggu (28 hari terakhir),30,20.93,28.84,0.0,358.0
+test_aktual_nov2026 (30 hari),Random Forest (Tanpa Fitur Kalender Akademik),30,22.32,30.33,0.0,312.93
+test_aktual_nov2026 (30 hari),Random Forest (Dengan Fitur Kalender Akademik & Rezim),30,16.49,23.46,0.0,303.47

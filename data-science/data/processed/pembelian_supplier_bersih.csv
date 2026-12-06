@@ -1,0 +1,163 @@
+timestamp_input,nama_bahan,jumlah_masuk,satuan,jenis_masuk,tanggal,jam_masuk,jam_desimal,is_ayam
+2026-11-02 13:23:37,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-02,13:23:37,13.394,1
+2026-11-02 19:58:00,Tahu,80,Pcs,Pembelian Supplier,2026-11-02,19:58:00,19.967,0
+2026-11-03 13:35:18,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-03,13:35:18,13.588,1
+2026-11-03 13:35:18,Dada Tulang,80,Pcs,Pembelian Supplier,2026-11-03,13:35:18,13.588,1
+2026-11-03 13:35:18,Menthok,40,Pcs,Pembelian Supplier,2026-11-03,13:35:18,13.588,1
+2026-11-03 13:35:18,Paha Atas,80,Pcs,Pembelian Supplier,2026-11-03,13:35:18,13.588,1
+2026-11-03 13:35:18,Paha Bawah,80,Pcs,Pembelian Supplier,2026-11-03,13:35:18,13.588,1
+2026-11-03 13:35:18,Sayap,80,Pcs,Pembelian Supplier,2026-11-03,13:35:18,13.588,1
+2026-11-04 13:34:20,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,1
+2026-11-04 13:34:20,Dada Tulang,80,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,1
+2026-11-04 13:34:20,Menthok,40,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,1
+2026-11-04 13:34:20,Paha Atas,80,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,1
+2026-11-04 13:34:20,Paha Bawah,80,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,1
+2026-11-04 13:34:20,Sayap,80,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,1
+2026-11-04 13:34:20,Tahu,120,Pcs,Pembelian Supplier,2026-11-04,13:34:20,13.572,0
+2026-11-05 13:49:11,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,1
+2026-11-05 13:49:11,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,1
+2026-11-05 13:49:11,Menthok,20,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,1
+2026-11-05 13:49:11,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,1
+2026-11-05 13:49:11,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,1
+2026-11-05 13:49:11,Sayap,40,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,1
+2026-11-05 13:49:11,Tahu,80,Pcs,Pembelian Supplier,2026-11-05,13:49:11,13.82,0
+2026-11-06 13:42:04,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-06,13:42:04,13.701,1
+2026-11-06 13:42:04,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-06,13:42:04,13.701,1
+2026-11-06 13:42:04,Menthok,30,Pcs,Pembelian Supplier,2026-11-06,13:42:04,13.701,1
+2026-11-06 13:42:04,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-06,13:42:04,13.701,1
+2026-11-06 13:42:04,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-06,13:42:04,13.701,1
+2026-11-06 13:42:04,Sayap,60,Pcs,Pembelian Supplier,2026-11-06,13:42:04,13.701,1
+2026-11-07 13:40:18,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,1
+2026-11-07 13:40:18,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,1
+2026-11-07 13:40:18,Menthok,30,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,1
+2026-11-07 13:40:18,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,1
+2026-11-07 13:40:18,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,1
+2026-11-07 13:40:18,Sayap,60,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,1
+2026-11-07 13:40:18,Tahu,80,Pcs,Pembelian Supplier,2026-11-07,13:40:18,13.672,0
+2026-11-09 13:46:47,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-09,13:46:47,13.78,1
+2026-11-10 14:04:39,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-10,14:04:39,14.078,1
+2026-11-10 14:04:39,Dada Tulang,80,Pcs,Pembelian Supplier,2026-11-10,14:04:39,14.078,1
+2026-11-10 14:04:39,Menthok,40,Pcs,Pembelian Supplier,2026-11-10,14:04:39,14.078,1
+2026-11-10 14:04:39,Paha Atas,80,Pcs,Pembelian Supplier,2026-11-10,14:04:39,14.078,1
+2026-11-10 14:04:39,Paha Bawah,80,Pcs,Pembelian Supplier,2026-11-10,14:04:39,14.078,1
+2026-11-10 14:04:39,Sayap,80,Pcs,Pembelian Supplier,2026-11-10,14:04:39,14.078,1
+2026-11-11 13:43:46,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,1
+2026-11-11 13:43:46,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,1
+2026-11-11 13:43:46,Menthok,30,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,1
+2026-11-11 13:43:46,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,1
+2026-11-11 13:43:46,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,1
+2026-11-11 13:43:46,Sayap,60,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,1
+2026-11-11 13:43:46,Tahu,80,Pcs,Pembelian Supplier,2026-11-11,13:43:46,13.729,0
+2026-11-12 13:54:20,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,1
+2026-11-12 13:54:20,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,1
+2026-11-12 13:54:20,Menthok,30,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,1
+2026-11-12 13:54:20,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,1
+2026-11-12 13:54:20,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,1
+2026-11-12 13:54:20,Sayap,60,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,1
+2026-11-12 13:54:20,Tahu,80,Pcs,Pembelian Supplier,2026-11-12,13:54:20,13.906,0
+2026-11-13 13:43:26,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,1
+2026-11-13 13:43:26,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,1
+2026-11-13 13:43:26,Menthok,30,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,1
+2026-11-13 13:43:26,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,1
+2026-11-13 13:43:26,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,1
+2026-11-13 13:43:26,Sayap,60,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,1
+2026-11-13 13:43:26,Tahu,80,Pcs,Pembelian Supplier,2026-11-13,13:43:26,13.724,0
+2026-11-14 13:24:24,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-14,13:24:24,13.407,1
+2026-11-14 13:24:24,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-14,13:24:24,13.407,1
+2026-11-14 13:24:24,Menthok,20,Pcs,Pembelian Supplier,2026-11-14,13:24:24,13.407,1
+2026-11-14 13:24:24,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-14,13:24:24,13.407,1
+2026-11-14 13:24:24,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-14,13:24:24,13.407,1
+2026-11-14 13:24:24,Sayap,40,Pcs,Pembelian Supplier,2026-11-14,13:24:24,13.407,1
+2026-11-16 13:03:23,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,1
+2026-11-16 13:03:23,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,1
+2026-11-16 13:03:23,Menthok,20,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,1
+2026-11-16 13:03:23,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,1
+2026-11-16 13:03:23,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,1
+2026-11-16 13:03:23,Sayap,40,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,1
+2026-11-16 13:03:23,Tahu,120,Pcs,Pembelian Supplier,2026-11-16,13:03:23,13.056,0
+2026-11-17 13:29:37,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,1
+2026-11-17 13:29:37,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,1
+2026-11-17 13:29:37,Menthok,30,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,1
+2026-11-17 13:29:37,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,1
+2026-11-17 13:29:37,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,1
+2026-11-17 13:29:37,Sayap,60,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,1
+2026-11-17 13:29:37,Tahu,80,Pcs,Pembelian Supplier,2026-11-17,13:29:37,13.494,0
+2026-11-18 13:35:48,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,1
+2026-11-18 13:35:48,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,1
+2026-11-18 13:35:48,Menthok,30,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,1
+2026-11-18 13:35:48,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,1
+2026-11-18 13:35:48,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,1
+2026-11-18 13:35:48,Sayap,60,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,1
+2026-11-18 13:35:48,Tahu,80,Pcs,Pembelian Supplier,2026-11-18,13:35:48,13.597,0
+2026-11-19 13:23:13,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,1
+2026-11-19 13:23:13,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,1
+2026-11-19 13:23:13,Menthok,30,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,1
+2026-11-19 13:23:13,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,1
+2026-11-19 13:23:13,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,1
+2026-11-19 13:23:13,Sayap,60,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,1
+2026-11-19 13:23:13,Tahu,80,Pcs,Pembelian Supplier,2026-11-19,13:23:13,13.387,0
+2026-11-20 13:31:17,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,1
+2026-11-20 13:31:17,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,1
+2026-11-20 13:31:17,Menthok,20,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,1
+2026-11-20 13:31:17,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,1
+2026-11-20 13:31:17,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,1
+2026-11-20 13:31:17,Sayap,40,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,1
+2026-11-20 13:31:17,Tahu,80,Pcs,Pembelian Supplier,2026-11-20,13:31:17,13.521,0
+2026-11-21 13:31:53,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,1
+2026-11-21 13:31:53,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,1
+2026-11-21 13:31:53,Menthok,20,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,1
+2026-11-21 13:31:53,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,1
+2026-11-21 13:31:53,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,1
+2026-11-21 13:31:53,Sayap,40,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,1
+2026-11-21 13:31:53,Tahu,80,Pcs,Pembelian Supplier,2026-11-21,13:31:53,13.531,0
+2026-11-24 13:32:33,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-24,13:32:33,13.542,1
+2026-11-24 13:32:33,Dada Tulang,80,Pcs,Pembelian Supplier,2026-11-24,13:32:33,13.542,1
+2026-11-24 13:32:33,Menthok,40,Pcs,Pembelian Supplier,2026-11-24,13:32:33,13.542,1
+2026-11-24 13:32:33,Paha Atas,80,Pcs,Pembelian Supplier,2026-11-24,13:32:33,13.542,1
+2026-11-24 13:32:33,Paha Bawah,80,Pcs,Pembelian Supplier,2026-11-24,13:32:33,13.542,1
+2026-11-24 13:32:33,Sayap,80,Pcs,Pembelian Supplier,2026-11-24,13:32:33,13.542,1
+2026-11-25 13:30:43,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,1
+2026-11-25 13:30:43,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,1
+2026-11-25 13:30:43,Menthok,30,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,1
+2026-11-25 13:30:43,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,1
+2026-11-25 13:30:43,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,1
+2026-11-25 13:30:43,Sayap,60,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,1
+2026-11-25 13:30:43,Tahu,160,Pcs,Pembelian Supplier,2026-11-25,13:30:43,13.512,0
+2026-11-26 13:37:18,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-26,13:37:18,13.622,1
+2026-11-26 13:37:18,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-26,13:37:18,13.622,1
+2026-11-26 13:37:18,Menthok,30,Pcs,Pembelian Supplier,2026-11-26,13:37:18,13.622,1
+2026-11-26 13:37:18,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-26,13:37:18,13.622,1
+2026-11-26 13:37:18,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-26,13:37:18,13.622,1
+2026-11-26 13:37:18,Sayap,60,Pcs,Pembelian Supplier,2026-11-26,13:37:18,13.622,1
+2026-11-27 13:22:29,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,1
+2026-11-27 13:22:29,Dada Tulang,60,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,1
+2026-11-27 13:22:29,Menthok,30,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,1
+2026-11-27 13:22:29,Paha Atas,60,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,1
+2026-11-27 13:22:29,Paha Bawah,60,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,1
+2026-11-27 13:22:29,Sayap,60,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,1
+2026-11-27 13:22:29,Tahu,80,Pcs,Pembelian Supplier,2026-11-27,13:22:29,13.375,0
+2026-11-28 13:26:58,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-28,13:26:58,13.449,1
+2026-11-28 13:26:58,Menthok,20,Pcs,Pembelian Supplier,2026-11-28,13:26:58,13.449,1
+2026-11-28 13:26:58,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-28,13:26:58,13.449,1
+2026-11-28 13:26:58,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-28,13:26:58,13.449,1
+2026-11-28 13:26:58,Sayap,40,Pcs,Pembelian Supplier,2026-11-28,13:26:58,13.449,1
+2026-11-30 13:14:50,Dada Lembut,20,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,1
+2026-11-30 13:14:50,Dada Tulang,40,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,1
+2026-11-30 13:14:50,Menthok,20,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,1
+2026-11-30 13:14:50,Paha Atas,40,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,1
+2026-11-30 13:14:50,Paha Bawah,40,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,1
+2026-11-30 13:14:50,Sayap,40,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,1
+2026-11-30 13:14:50,Tahu,80,Pcs,Pembelian Supplier,2026-11-30,13:14:50,13.247,0
+2026-12-01 13:31:02,Dada Lembut,20,Pcs,Pembelian Supplier,2026-12-01,13:31:02,13.517,1
+2026-12-01 13:31:02,Dada Tulang,60,Pcs,Pembelian Supplier,2026-12-01,13:31:02,13.517,1
+2026-12-01 13:31:02,Menthok,30,Pcs,Pembelian Supplier,2026-12-01,13:31:02,13.517,1
+2026-12-01 13:31:02,Paha Atas,60,Pcs,Pembelian Supplier,2026-12-01,13:31:02,13.517,1
+2026-12-01 13:31:02,Paha Bawah,60,Pcs,Pembelian Supplier,2026-12-01,13:31:02,13.517,1
+2026-12-01 13:31:02,Sayap,60,Pcs,Pembelian Supplier,2026-12-01,13:31:02,13.517,1
+2026-12-01 15:01:38,Tahu,80,Pcs,Pembelian Supplier,2026-12-01,15:01:38,15.027,0
+2026-12-02 13:20:15,Dada Lembut,20,Pcs,Pembelian Supplier,2026-12-02,13:20:15,13.338,1
+2026-12-02 13:20:15,Dada Tulang,60,Pcs,Pembelian Supplier,2026-12-02,13:20:15,13.338,1
+2026-12-02 13:20:15,Menthok,30,Pcs,Pembelian Supplier,2026-12-02,13:20:15,13.338,1
+2026-12-02 13:20:15,Paha Atas,60,Pcs,Pembelian Supplier,2026-12-02,13:20:15,13.338,1
+2026-12-02 13:20:15,Paha Bawah,60,Pcs,Pembelian Supplier,2026-12-02,13:20:15,13.338,1
+2026-12-02 13:20:15,Sayap,60,Pcs,Pembelian Supplier,2026-12-02,13:20:15,13.338,1

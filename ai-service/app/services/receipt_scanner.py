@@ -27,21 +27,34 @@ Aturan ekstraksi:
    - supplier_name: nama toko/pemasok jika ada, else null
    - receipt_date: format YYYY-MM-DD jika terbaca, else null
    - items: daftar barang dengan field:
-     * name (string): nama item
-     * quantity (number > 0): jumlah satuan (jika ada satuan ekor/pack/potong, ambil angkanya)
-     * unit_price (number >= 0): harga satuan dalam Rupiah (jika tidak tertulis, hitung total_price / quantity)
-     * total_price (number >= 0): total harga baris dalam Rupiah (jika tidak tertulis, hitung quantity * unit_price)
+     * name (string): nama item; jika satuan tertulis dalam ekor atau pack, sertakan di nama misal "Ayam Karkas (ekor)" atau "Dada Lembut (pack)" agar koordinator mudah memverifikasi sebelum menyimpan
+     * quantity (number > 0): jumlah satuan (ambil angkanya saja)
+     * unit_price (number >= 0): harga satuan dalam Rupiah (jika tidak tertulis, hitung total_price / quantity; jika harga tidak ada sama sekali, isi 0)
+     * total_price (number >= 0): total harga baris dalam Rupiah (jika tidak tertulis, hitung quantity * unit_price; jika harga tidak ada sama sekali, isi 0)
      * is_chicken (boolean): true jika item adalah ayam/potongan ayam (dada, paha, sayap, menthok, karkas, fillet, ayam potong), false untuk non-ayam (tahu, tempe, minyak, beras, cabai, plastik, dll).
 
-Format JSON wajib:
+Contoh Few-Shot 1 (Nota Supplier Campuran Ayam & Non-Ayam):
+Output:
 {
   "is_valid_receipt": true,
   "reason": null,
-  "supplier_name": "string or null",
-  "receipt_date": "YYYY-MM-DD or null",
+  "supplier_name": "Pak Saliman",
+  "receipt_date": "2026-11-24",
   "items": [
-    {"name": "Paha Atas", "quantity": 60, "unit_price": 15000, "total_price": 900000, "is_chicken": true}
+    {"name": "Dada Tulang", "quantity": 60, "unit_price": 14000, "total_price": 840000, "is_chicken": true},
+    {"name": "Dada Lembut (pack)", "quantity": 1, "unit_price": 0, "total_price": 0, "is_chicken": true},
+    {"name": "Tahu Putih", "quantity": 80, "unit_price": 500, "total_price": 40000, "is_chicken": false}
   ]
+}
+
+Contoh Few-Shot 2 (Foto Buram / Bukan Nota):
+Output:
+{
+  "is_valid_receipt": false,
+  "reason": "Gambar terlalu buram / bukan nota pembelian",
+  "supplier_name": null,
+  "receipt_date": null,
+  "items": []
 }"""
 
 

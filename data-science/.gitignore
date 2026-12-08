@@ -1,0 +1,29 @@
+# ==============================================================================
+# data-science — Python / Jupyter / Streamlit .gitignore
+# ==============================================================================
+
+# Environment & rahasia Streamlit (config.toml tetap di-commit)
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+dashboard/.streamlit/secrets.toml
+
+# Python & Jupyter cache
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Data mentah UMKM & file sementara (data/processed/, reports/figures/, sql/ tetap di-commit)
+data/raw/
+tmp/
+*.log
+
+# File OS
+.DS_Store
+Thumbs.db

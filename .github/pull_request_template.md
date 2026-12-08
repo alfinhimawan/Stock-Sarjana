@@ -2,6 +2,6 @@
 ## Ringkasan perubahan
 ## Cara menguji
 ## Checklist
-- [ ] Tidak ada fitur out-of-scope (lihat `.antigravityrules` bagian 2.1)
+- [ ] Tidak ada fitur out-of-scope (lihat `docs/scope-guard.md`)
 - [ ] Test lulus
 - [ ] Kontrak `contracts/` diperbarui bila endpoint berubah

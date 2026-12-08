@@ -1,2 +1,26 @@
+# ==============================================================================
+# ai-fullstack/web-client — React / Vite / Tailwind / Vercel .gitignore
+# ==============================================================================
+
+# Environment (hanya .env.example yang di-commit)
+.env
+.env.*
+!.env.example
+
+# Dependensi, build output, & cache
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+.vercel/
+.eslintcache
+
+# Log & OS
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
 # Izinkan aset logo resmi di public/ ikut ter-commit untuk build & deploy Vercel
 !public/logo-ags.jpg

@@ -267,9 +267,9 @@ Seed: `001_items.sql` (6 potongan, `code` kebab-case: `dada-tulang`, `paha-atas`
 
 `VALIDATION_ERROR 400`, `INSUFFICIENT_STOCK 400`, `FILE_TOO_LARGE 400`, `UNSUPPORTED_FILE_TYPE 400`, `INVALID_CREDENTIALS 401`, `UNAUTHENTICATED 401`, `TOKEN_EXPIRED 401`, `NOT_FOUND 404`, `RECEIPT_UNREADABLE 422`, `AI_QUOTA_EXCEEDED 429`, `INTERNAL_ERROR 500`, `AI_BAD_RESPONSE 502`, `AI_SERVICE_UNAVAILABLE 503`, `AI_SERVICE_TIMEOUT 504`. Kode sukses/gagal inti mengikuti Project Plan: **201, 400, 401, 404**.
 
-### 7.4 Kontrak core-api -> ai-service (DRAFT v0, menunggu persetujuan Alvito & Glenferdinza)
+### 7.4 Kontrak core-api -> ai-service (FINAL — DISETUJUI Alvito & Glenferdinza)
 
-Autentikasi: header `X-API-Key: ${AI_SERVICE_API_KEY}`. Path final ditentukan tim AI (Swagger FastAPI = acuan); simpan di `contracts/ai-service.openapi.yaml`.
+Autentikasi: header `X-API-Key: ${AI_SERVICE_API_KEY}`. Path final sudah disepakati bersama tim AI (`POST /predict`, `POST /scan-receipt`, `GET /health`); acuan Swagger tersimpan di `ai-service/openapi.json` dan akan disalin ke `contracts/ai-service.openapi.yaml` di Fase P7.
 
 ```jsonc
 // POST {AI_SERVICE_URL}/predict
@@ -363,10 +363,10 @@ Contoh prompt pembuka (P0):
 
 | # | Keputusan | Ketetapan / Default | Status | Pihak konfirmasi |
 |---|---|---|---|---|
-| 1 | `horizon_days` default | 1 (pesan 16.00, tiba H+1 10.00–12.00) | MENUNGGU KONFIRMASI | Alvito, Glenferdinza |
+| 1 | `horizon_days` default | 1 (pesan 16.00, tiba H+1 10.00–12.00; maks 7) | **DISETUJUI (Alvito & Glenferdinza)** | Final untuk MVP |
 | 2 | Pembulatan rekomendasi | `CEIL` ke satuan potong utuh, tanpa konversi ekor/pack | **DISETUJUI (Alfin)** | Final untuk MVP |
-| 3 | Celah riwayat (mis. 2–5 Des 2026) | Minggu = 0; lainnya `pemakaian_ayam: null` + `is_missing: true` | MENUNGGU KONFIRMASI | Tim Next-Gen AI |
-| 4 | Path & field final `ai-service` | Draf §7.4 (`POST /predict`, `POST /scan-receipt`) | MENUNGGU KONFIRMASI | Tim Next-Gen AI (Swagger) |
+| 3 | Celah riwayat (mis. 2–5 Des 2026) | Minggu = 0; lainnya `pemakaian_ayam: null` + `is_missing: true` (ditangani di `forecaster.py`) | **DISETUJUI (Alvito & Glenferdinza)** | Final untuk MVP |
+| 4 | Path & field final `ai-service` | §7.4 (`POST /predict`, `POST /scan-receipt`, `GET /health`, header `X-API-Key`) | **DISETUJUI (Alvito & Glenferdinza)** | Final (Swagger `ai-service/openapi.json`) |
 | 5 | Host Express free tier | Belum ditetapkan (Render / Railway / Koyeb) | MENUNGGU KEPUTUSAN | Alfin (Fase P8) |
 | 6 | Edit/hapus transaksi stok | Tidak ada (**append-only** untuk `stock_in`, `stock_out`, `stock_opname` di MVP) | **DISETUJUI (Alfin)** | Final untuk MVP |
 | 7 | T2 (Sales by Item D'Retail & konversi menu -> potong) | **DITUNDA ke Fase P9** (`BLOCKED` sampai semua fitur wajib W8–W14 lulus & contoh file + tabel konversi tersedia) | **DISETUJUI (Alfin)** | Afzaal / koordinator (data T2) |

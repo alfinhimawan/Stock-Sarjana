@@ -12,6 +12,7 @@ function createStockRoutes(stockDeps = {}) {
   router.use(authMiddleware);
   router.get('/opening', stockController.getOpening);
   router.put('/opening', validate(openingValidator.upsert), stockController.upsertOpening);
+  router.get('/balance', stockController.getBalance);
   router.get('/movements', validate(movementsList), stockController.listMovements);
 
   return router;

@@ -5,6 +5,8 @@ const createItemRoutes = require('./item.routes');
 const createStockRoutes = require('./stock.routes');
 const createStockInRoutes = require('./stock-in.routes');
 const createStockOutRoutes = require('./stock-out.routes');
+const createThresholdRoutes = require('./threshold.routes');
+const createOpnameRoutes = require('./opname.routes');
 
 function createApiRouter(options = {}) {
   const router = express.Router();
@@ -21,6 +23,8 @@ function createApiRouter(options = {}) {
   router.use('/stock', createStockRoutes(options.stockDeps));
   router.use('/stock-in', createStockInRoutes(options.stockInDeps));
   router.use('/stock-out', createStockOutRoutes(options.stockOutDeps));
+  router.use('/thresholds', createThresholdRoutes(options.thresholdDeps));
+  router.use('/opname', createOpnameRoutes(options.opnameDeps));
 
   return router;
 }

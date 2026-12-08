@@ -17,6 +17,11 @@ function createStockController(stockDeps = {}) {
     return ok(res, items);
   });
 
+  const getBalance = asyncHandler(async (_req, res) => {
+    const result = await stockBalanceService.getBalanceWithAlerts();
+    return ok(res, result);
+  });
+
   const listMovements = asyncHandler(async (req, res) => {
     const { rows, meta } = await stockBalanceService.listMovements(req.query);
     return paginated(res, rows, meta);
@@ -25,6 +30,7 @@ function createStockController(stockDeps = {}) {
   return {
     getOpening,
     upsertOpening,
+    getBalance,
     listMovements,
   };
 }

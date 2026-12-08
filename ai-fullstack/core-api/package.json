@@ -5,7 +5,7 @@
   "description": "StokSarjana Core REST API (Express.js + PostgreSQL Neon, Layered MVC)",
   "main": "src/server.js",
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "node --watch src/server.js",
@@ -33,7 +33,7 @@
     "helmet": "^8.0.0",
     "joi": "^17.13.3",
     "jsonwebtoken": "^9.0.2",
-    "multer": "^1.4.5-lts.1",
+    "multer": "^2.5.0",
     "node-pg-migrate": "^7.9.0",
     "pg": "^8.13.1",
     "pino": "^9.6.0",

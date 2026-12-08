@@ -3,12 +3,18 @@ import * as authApi from '@/api/auth.api';
 import {
   extractApiErrorMessage,
   getStoredToken,
+  httpClient,
   isBackendUnavailableError,
   setStoredToken,
 } from '@/api/http.client';
 import { DEFAULT_COORDINATOR_USER } from '@/lib/mock-data';
 
 const USER_STORAGE_KEY = 'stoksarjana_user_profile';
+
+function isRemoteApiConfigured() {
+  const baseUrl = String(httpClient.defaults.baseURL || '');
+  return /^https?:\/\/(?!localhost\b|127\.0\.0\.1\b)/i.test(baseUrl);
+}
 
 const AuthContext = createContext(null);
 
@@ -117,7 +123,18 @@ export function AuthProvider({ children }) {
         throw new Error(msg);
       }
 
-      // Mode pratinjau lokal saat core-api belum dijalankan
+      // Jika VITE_API_BASE_URL mengarah ke backend remote (bukan localhost),
+      // tampilkan error jaringan/CORS secara jujur daripada masuk mode pratinjau diam-diam
+      if (isRemoteApiConfigured()) {
+        throw new Error(
+          extractApiErrorMessage(
+            err,
+            'Tidak dapat terhubung ke server core-api. Periksa koneksi internet atau konfigurasi CORS.'
+          )
+        );
+      }
+
+      // Mode pratinjau lokal saat core-api localhost belum dijalankan
       if (rawPassword.length < 4 || rawPassword.toLowerCase() === 'salah') {
         throw new Error('Kata sandi salah. Periksa kembali akun koordinator Anda.');
       }

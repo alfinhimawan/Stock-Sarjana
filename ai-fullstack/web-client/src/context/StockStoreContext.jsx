@@ -121,6 +121,29 @@ function mapRecommendationRow(row) {
   };
 }
 
+function buildOpnameItemsForTotal(itemBalances, targetPhysicalTotal) {
+  const systemTotal = itemBalances.reduce((sum, row) => sum + (Number(row.balance) || 0), 0);
+  const diff = targetPhysicalTotal - systemTotal;
+
+  if (diff >= 0) {
+    return itemBalances.map((row, idx) => ({
+      item_id: row.itemId,
+      physical_stock: idx === 0 ? (Number(row.balance) || 0) + diff : Number(row.balance) || 0,
+    }));
+  }
+
+  let remainingDeficit = Math.abs(diff);
+  return itemBalances.map((row) => {
+    const bal = Math.max(0, Number(row.balance) || 0);
+    const deduct = Math.min(bal, remainingDeficit);
+    remainingDeficit -= deduct;
+    return {
+      item_id: row.itemId,
+      physical_stock: bal - deduct,
+    };
+  });
+}
+
 function formatTargetRangeFromPredictions(predictions, fallbackLabel) {
   if (!Array.isArray(predictions) || predictions.length === 0) return fallbackLabel;
   const firstDate = predictions[0]?.date;
@@ -150,6 +173,18 @@ export function StockStoreProvider({ children }) {
   const [horizonDays, setHorizonDays] = useState(1);
   const [forecastMode, setForecastMode] = useState('forecast'); // 'forecast' | 'fallback_7d'
   const [liveRecommendation, setLiveRecommendation] = useState(null);
+  const [serverBalance, setServerBalance] = useState(null);
+  const [isHydrating, setIsHydrating] = useState(false);
+
+  const syncLiveBalance = useCallback(async () => {
+    try {
+      const latestBalance = await stockApi.getStockBalance();
+      setServerBalance(latestBalance);
+      return latestBalance;
+    } catch {
+      return null;
+    }
+  }, []);
 
   // Hidrasi data live dari core-api saat pengguna login menggunakan JWT asli
   useEffect(() => {
@@ -164,13 +199,17 @@ export function StockStoreProvider({ children }) {
       setOpnameList(initialSeed.opnameList);
       setRecommendationHistory(initialSeed.recommendationHistory);
       setLiveRecommendation(null);
+      setServerBalance(null);
+      setIsHydrating(false);
       return undefined;
     }
 
     async function hydrateLiveApi() {
+      setIsHydrating(true);
       try {
         const [
           apiItems,
+          balanceData,
           openingRows,
           thresholdsData,
           movementsRes,
@@ -179,6 +218,7 @@ export function StockStoreProvider({ children }) {
           latestRec,
         ] = await Promise.all([
           stockApi.getItems(),
+          stockApi.getStockBalance(),
           stockApi.getStockOpening(),
           thresholdApi.getThresholds(),
           stockApi.getStockMovements({ limit: 100 }),
@@ -203,6 +243,7 @@ export function StockStoreProvider({ children }) {
         if (!active) return;
 
         setDataMode('live');
+        setServerBalance(balanceData || null);
 
         // 1) Master items + ambang DS per potongan
         const itemThresholds = Array.isArray(thresholdsData?.items) ? thresholdsData.items : [];
@@ -310,6 +351,11 @@ export function StockStoreProvider({ children }) {
         if (active) {
           setDataMode('preview');
           setLiveRecommendation(null);
+          setServerBalance(null);
+        }
+      } finally {
+        if (active) {
+          setIsHydrating(false);
         }
       }
     }
@@ -321,9 +367,13 @@ export function StockStoreProvider({ children }) {
   }, [isAuthenticated, token, initialSeed, today]);
 
   // Hitung sisa stok per potongan & total secara akurat (kumulatif sejak effectiveDate)
-  // serta pisahkan metrik khusus HARI INI (date === today)
+  // Saat mode live, saldo otoritatif dari GET /stock/balance dipakai agar tetap akurat walau mutasi > 100 baris
   const stockSummary = useMemo(() => {
     const effective = settings.effectiveDate;
+    const serverItemMap =
+      dataMode === 'live' && Array.isArray(serverBalance?.items)
+        ? new Map(serverBalance.items.map((row) => [Number(row.item_id), row]))
+        : null;
 
     const itemBalances = items.map((item) => {
       const openingQty = Number(settings.openingByItem[item.id] ?? 0);
@@ -334,8 +384,13 @@ export function StockStoreProvider({ children }) {
         .filter((tx) => tx.itemId === item.id && (!effective || tx.usageDate >= effective))
         .reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
 
-      const balance = openingQty + inQty - outQty;
-      const minStock = Number(settings.thresholdsByItem[item.id] ?? item.dsMinStock ?? 15);
+      const serverRow = serverItemMap ? serverItemMap.get(item.id) : null;
+      const balance = serverRow ? Number(serverRow.balance) : openingQty + inQty - outQty;
+      const minStock = serverRow
+        ? Number(serverRow.min_stock)
+        : Number(settings.thresholdsByItem[item.id] ?? item.dsMinStock ?? 15);
+      const isBelowMinItem = serverRow ? Boolean(serverRow.is_below_min) : balance < minStock;
+
       return {
         itemId: item.id,
         code: item.code,
@@ -346,15 +401,21 @@ export function StockStoreProvider({ children }) {
         outQty,
         balance,
         minStock,
-        isBelowMin: balance < minStock,
+        isBelowMin: isBelowMinItem,
       };
     });
 
     const openingStock = itemBalances.reduce((sum, row) => sum + row.openingQty, 0);
     const cumulativeIn = itemBalances.reduce((sum, row) => sum + row.inQty, 0);
     const cumulativeOut = itemBalances.reduce((sum, row) => sum + row.outQty, 0);
-    const currentStock = openingStock + cumulativeIn - cumulativeOut;
-    const isBelowMin = currentStock < settings.minStock;
+    const currentStock =
+      dataMode === 'live' && serverBalance?.total
+        ? Number(serverBalance.total.balance)
+        : openingStock + cumulativeIn - cumulativeOut;
+    const isBelowMin =
+      dataMode === 'live' && serverBalance?.total
+        ? Boolean(serverBalance.total.is_below_min)
+        : currentStock < settings.minStock;
     const lowStockItems = itemBalances.filter((row) => row.isBelowMin);
 
     // Khusus KPI "Hari Ini" (strict date === today)
@@ -387,7 +448,7 @@ export function StockStoreProvider({ children }) {
       currentStock,
       isBelowMin,
     };
-  }, [items, settings, stockInList, stockOutList, today]);
+  }, [dataMode, serverBalance, items, settings, stockInList, stockOutList, today]);
 
   // Gabungan riwayat mutasi (masuk + keluar) urut waktu input DESC dengan sisa berjalan akurat
   const movements = useMemo(() => {
@@ -583,30 +644,34 @@ export function StockStoreProvider({ children }) {
         items.find((i) => i.name === itemName) ||
         items[0];
 
-      try {
-        await stockInApi.createStockIn({
-          entry_date: entryDate,
-          supplier_name: supplierName || undefined,
-          source: source || 'manual',
-          ai_log_id: source === 'scan_nota' ? aiLogId || null : null,
-          note: note || undefined,
-          items: [
-            {
-              item_id: resolvedItem.id,
-              quantity: numericQty,
-              total_price: numericPrice,
-            },
-          ],
-        });
-      } catch (err) {
-        if (!isBackendUnavailableError(err)) {
-          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok masuk.'));
+      let createdRes = null;
+      if (dataMode === 'live') {
+        try {
+          createdRes = await stockInApi.createStockIn({
+            entry_date: entryDate,
+            supplier_name: supplierName || undefined,
+            source: source || 'manual',
+            ai_log_id: source === 'scan_nota' ? aiLogId || null : null,
+            note: note || undefined,
+            items: [
+              {
+                item_id: resolvedItem.id,
+                quantity: numericQty,
+                total_price: numericPrice,
+              },
+            ],
+          });
+        } catch (err) {
+          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok masuk ke server.'));
         }
       }
 
-      const nowTime = getCurrentTimeWib();
+      const nowTime = createdRes?.created_at
+        ? formatTimeWib(createdRes.created_at)
+        : getCurrentTimeWib();
       const newRecord = {
-        id: `si-${Date.now()}`,
+        id: createdRes?.id ? `${createdRes.id}-${resolvedItem.id}` : `si-${Date.now()}`,
+        transactionId: createdRes?.id || null,
         entryDate,
         time: nowTime,
         source: source || 'manual',
@@ -616,13 +681,16 @@ export function StockStoreProvider({ children }) {
         totalPrice: numericPrice,
         supplierName: supplierName || '',
         note: note || (source === 'scan_nota' ? 'Scan Nota AI' : 'Input manual'),
-        createdAt: `${entryDate}T${nowTime.replace('.', ':')}:00+07:00`,
+        createdAt: createdRes?.created_at || `${entryDate}T${nowTime.replace('.', ':')}:00+07:00`,
       };
 
       setStockInList((prev) => [newRecord, ...prev]);
+      if (dataMode === 'live') {
+        await syncLiveBalance();
+      }
       return newRecord;
     },
-    [items]
+    [dataMode, items, syncLiveBalance]
   );
 
   // Scan Nota Pembelian (Gemini AI melalui core-api -> ai-service)
@@ -649,7 +717,7 @@ export function StockStoreProvider({ children }) {
           warnings: Array.isArray(response?.warnings) ? response.warnings : [],
         };
       } catch (err) {
-        if (!isBackendUnavailableError(err)) {
+        if (dataMode === 'live' || !isBackendUnavailableError(err)) {
           throw new Error(
             extractApiErrorMessage(
               err,
@@ -658,7 +726,7 @@ export function StockStoreProvider({ children }) {
           );
         }
 
-        // Simulasi ekstraksi draf nota saat ai-service/core-api belum aktif
+        // Simulasi ekstraksi draf nota saat mode pratinjau lokal
         await new Promise((resolve) => window.setTimeout(resolve, 650));
         return {
           aiLogId: null,
@@ -674,7 +742,7 @@ export function StockStoreProvider({ children }) {
         };
       }
     },
-    [items, today]
+    [dataMode, items, today]
   );
 
   // Catat Stok Keluar (validasi ketat terhadap sisa stok potongan terkait)
@@ -695,23 +763,27 @@ export function StockStoreProvider({ children }) {
         );
       }
 
-      try {
-        await stockOutApi.createStockOut({
-          usage_date: usageDate,
-          shift: shift === 2 ? 2 : 1,
-          note: note || undefined,
-          items: [{ item_id: targetBalance.itemId, quantity: numericQty }],
-        });
-      } catch (err) {
-        if (!isBackendUnavailableError(err)) {
-          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok keluar.'));
+      let createdRes = null;
+      if (dataMode === 'live') {
+        try {
+          createdRes = await stockOutApi.createStockOut({
+            usage_date: usageDate,
+            shift: shift === 2 ? 2 : 1,
+            note: note || undefined,
+            items: [{ item_id: targetBalance.itemId, quantity: numericQty }],
+          });
+        } catch (err) {
+          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok keluar ke server.'));
         }
       }
 
-      const nowTime = getCurrentTimeWib();
+      const nowTime = createdRes?.created_at
+        ? formatTimeWib(createdRes.created_at)
+        : getCurrentTimeWib();
       const remainingAfter = targetBalance.balance - numericQty;
       const newRecord = {
-        id: `so-${Date.now()}`,
+        id: createdRes?.id ? `${createdRes.id}-${targetBalance.itemId}` : `so-${Date.now()}`,
+        transactionId: createdRes?.id || null,
         usageDate,
         time: nowTime,
         shift: shift === 2 ? 2 : 1,
@@ -721,13 +793,16 @@ export function StockStoreProvider({ children }) {
         quantity: numericQty,
         remainingAfter,
         note: note?.trim() || `${shiftLabel} — Dapur`,
-        createdAt: `${usageDate}T${nowTime.replace('.', ':')}:00+07:00`,
+        createdAt: createdRes?.created_at || `${usageDate}T${nowTime.replace('.', ':')}:00+07:00`,
       };
 
       setStockOutList((prev) => [newRecord, ...prev]);
+      if (dataMode === 'live') {
+        await syncLiveBalance();
+      }
       return newRecord;
     },
-    [stockSummary.itemBalances]
+    [dataMode, stockSummary.itemBalances, syncLiveBalance]
   );
 
   // Simpan Stock Opname (snapshot tanpa mengubah stok sistem)
@@ -738,24 +813,27 @@ export function StockStoreProvider({ children }) {
       const difference = numericPhysical - systemStock;
       const status = difference === 0 ? 'balance' : 'tidak_balance';
 
-      try {
-        await opnameApi.createOpname({
-          opname_date: opnameDate,
-          note: note || undefined,
-          items: stockSummary.itemBalances.map((row, idx) => ({
-            item_id: row.itemId,
-            physical_stock: idx === 0 ? Math.max(0, row.balance + difference) : row.balance,
-          })),
-        });
-      } catch (err) {
-        if (!isBackendUnavailableError(err)) {
-          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan hasil stock opname.'));
+      let createdRes = null;
+      if (dataMode === 'live') {
+        try {
+          createdRes = await opnameApi.createOpname({
+            opname_date: opnameDate,
+            note: note || undefined,
+            items: buildOpnameItemsForTotal(stockSummary.itemBalances, numericPhysical),
+          });
+        } catch (err) {
+          throw new Error(
+            extractApiErrorMessage(err, 'Gagal menyimpan hasil stock opname ke server.')
+          );
         }
       }
 
-      const nowTime = getCurrentTimeWib();
+      const firstSaved = Array.isArray(createdRes?.items) ? createdRes.items[0] : null;
+      const nowTime = firstSaved?.created_at
+        ? formatTimeWib(firstSaved.created_at)
+        : getCurrentTimeWib();
       const newRecord = {
-        id: `op-${Date.now()}`,
+        id: createdRes?.batch_id || `op-${Date.now()}`,
         opnameDate,
         time: nowTime,
         itemName: 'Semua Potongan (Total)',
@@ -770,13 +848,13 @@ export function StockStoreProvider({ children }) {
             : difference < 0
               ? `${Math.abs(difference)} potong kurang dari sistem`
               : `${difference} potong lebih dari sistem`),
-        createdAt: `${opnameDate}T${nowTime.replace('.', ':')}:00+07:00`,
+        createdAt: firstSaved?.created_at || `${opnameDate}T${nowTime.replace('.', ':')}:00+07:00`,
       };
 
       setOpnameList((prev) => [newRecord, ...prev]);
       return newRecord;
     },
-    [stockSummary.currentStock, stockSummary.itemBalances]
+    [dataMode, stockSummary.currentStock, stockSummary.itemBalances]
   );
 
   // Simpan Pengaturan Stok Awal (perubahan selisih total atau per potongan) & Batas Stok Minimum
@@ -813,20 +891,22 @@ export function StockStoreProvider({ children }) {
 
       const targetEffectiveDate = settings.effectiveDate || today;
 
-      try {
-        await Promise.all([
-          stockApi.upsertStockOpening({
-            effective_date: targetEffectiveDate,
-            items: items.map((it) => ({
-              item_id: it.id,
-              quantity: Number(nextOpeningByItem[it.id] ?? 0),
-            })),
-          }),
-          thresholdApi.updateThreshold('total', parsedMin),
-        ]);
-      } catch (err) {
-        if (!isBackendUnavailableError(err)) {
-          throw new Error(extractApiErrorMessage(err, 'Gagal memperbarui pengaturan stok.'));
+      if (dataMode === 'live') {
+        try {
+          await Promise.all([
+            stockApi.upsertStockOpening({
+              effective_date: targetEffectiveDate,
+              items: items.map((it) => ({
+                item_id: it.id,
+                quantity: Number(nextOpeningByItem[it.id] ?? 0),
+              })),
+            }),
+            thresholdApi.updateThreshold('total', parsedMin),
+          ]);
+        } catch (err) {
+          throw new Error(
+            extractApiErrorMessage(err, 'Gagal memperbarui pengaturan stok ke server.')
+          );
         }
       }
 
@@ -837,17 +917,31 @@ export function StockStoreProvider({ children }) {
         minStock: parsedMin,
         thresholdSource: parsedMin === prev.dsRecommendedMinStock ? 'ds_default' : 'manual',
       }));
+
+      if (dataMode === 'live') {
+        await syncLiveBalance();
+      }
     },
-    [items, settings.effectiveDate, settings.openingByItem, stockSummary.openingStock, today]
+    [
+      dataMode,
+      items,
+      settings.effectiveDate,
+      settings.openingByItem,
+      stockSummary.openingStock,
+      syncLiveBalance,
+      today,
+    ]
   );
 
   const resetStockSettings = useCallback(async () => {
     let resetResult = null;
-    try {
-      resetResult = await thresholdApi.resetThreshold('total');
-    } catch (err) {
-      if (!isBackendUnavailableError(err)) {
-        throw new Error(extractApiErrorMessage(err, 'Gagal mereset batas stok minimum.'));
+    if (dataMode === 'live') {
+      try {
+        resetResult = await thresholdApi.resetThreshold('total');
+      } catch (err) {
+        throw new Error(
+          extractApiErrorMessage(err, 'Gagal mereset batas stok minimum ke server.')
+        );
       }
     }
 
@@ -858,7 +952,11 @@ export function StockStoreProvider({ children }) {
       minStock: Number(resetResult?.min_stock ?? prev.dsRecommendedMinStock ?? DS_TOTAL_SAFETY_STOCK),
       thresholdSource: resetResult?.source || 'ds_default',
     }));
-  }, [dataMode, initialSeed.settings.openingByItem]);
+
+    if (dataMode === 'live') {
+      await syncLiveBalance();
+    }
+  }, [dataMode, initialSeed.settings.openingByItem, syncLiveBalance]);
 
   // Unggah & Proses File D'Retail (T2) — dukung pembacaan CSV lokal saat pratinjau
   const processDretailComparison = useCallback(
@@ -936,6 +1034,7 @@ export function StockStoreProvider({ children }) {
   const value = {
     today,
     dataMode,
+    isHydrating,
     items,
     settings,
     ...stockSummary,

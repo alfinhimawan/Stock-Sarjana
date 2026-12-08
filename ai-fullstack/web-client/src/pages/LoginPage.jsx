@@ -31,7 +31,7 @@ export function LoginPage() {
     setErrorMessage('');
 
     if (!username.trim() || !password) {
-      setErrorMessage('Username atau email dan kata sandi wajib diisi.');
+      setErrorMessage('Username dan kata sandi wajib diisi.');
       return;
     }
 
@@ -82,7 +82,7 @@ export function LoginPage() {
           {/* Sign-in Form */}
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
             <div>
-              <Label htmlFor="login-username">Username atau Email</Label>
+              <Label htmlFor="login-username">Username</Label>
               <Input
                 id="login-username"
                 name="username"
@@ -93,7 +93,7 @@ export function LoginPage() {
                 autoCorrect="off"
                 enterKeyHint="next"
                 required
-                placeholder="koordinator@ags.uny.ac.id"
+                placeholder="koordinator"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 disabled={isLoading}

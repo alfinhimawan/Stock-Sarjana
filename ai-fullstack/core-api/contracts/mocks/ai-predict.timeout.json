@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "AI_SERVICE_TIMEOUT",
+    "status": 504,
+    "message": "Simulated timeout from ai-service /predict"
+  }
+}

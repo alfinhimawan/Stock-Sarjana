@@ -1,16 +1,11 @@
 const { env } = require('../config/env');
 const { checkDbHealth } = require('../config/db');
-
-async function defaultCheckAiHealth() {
-  if (env.aiServiceMode === 'mock') {
-    return 'mock';
-  }
-  return 'down';
-}
+const { createAiServiceClient } = require('../integrations');
 
 function createHealthService(deps = {}) {
   const dbCheck = deps.checkDbHealth || checkDbHealth;
-  const aiCheck = deps.checkAiHealth || defaultCheckAiHealth;
+  const aiClient = deps.aiClient || createAiServiceClient();
+  const aiCheck = deps.checkAiHealth || (() => aiClient.health());
 
   async function getStatus() {
     const [dbResult, aiStatus] = await Promise.all([

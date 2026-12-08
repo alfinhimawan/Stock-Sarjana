@@ -120,7 +120,7 @@ Panduan rinci masing-masing ruang kerja:
 - **Frontend (`ai-fullstack/web-client`):** React 18, React Router DOM 6, Vite 6, Tailwind CSS 3.4 (`postcss`, `autoprefixer`), `class-variance-authority`, `clsx`, `tailwind-merge`, Lucide React, Recharts, Axios
 - **Backend (`ai-fullstack/core-api`):** Node.js 22 LTS (CommonJS), Express.js 4, Joi, `jsonwebtoken`, `bcryptjs`, Multer 2, Helmet, CORS, `express-rate-limit`, Axios, `dotenv`, Pino & `pino-http`, OpenAPI 3.0.3 (Swagger UI)
 - **Database:** PostgreSQL Serverless (Neon), `pg`, `node-pg-migrate`
-- **AI Service (`ai-service`):** Python 3.11 (Docker), FastAPI, Uvicorn, Pydantic (`pydantic-settings`), `python-multipart`, `httpx` (integrasi REST Gemini API), Pillow, NumPy, Pandas, Scikit-learn, Joblib
+- **AI Service (`ai-service`):** Python 3.11 (Docker), FastAPI, Uvicorn, Pydantic (`pydantic-settings`), `python-multipart`, `httpx` (integrasi REST Vision API: Groq, Gemini, Hugging Face), Pillow, NumPy, Pandas, Scikit-learn, Joblib
 - **Data Science (`data-science`):** Python, Pandas, NumPy, SciPy, Scikit-learn, Matplotlib, Seaborn, Altair, OpenPyXL, PyPDF, Jupyter (`nbformat`), Streamlit ≥ 1.50 (Apache ECharts via `st.echarts_chart`)
 - **Pengujian, Linting, & CI/CD:** Jest, Supertest, Pytest, ESLint 9, Prettier, GitHub Actions, Vercel, Streamlit Community Cloud
 

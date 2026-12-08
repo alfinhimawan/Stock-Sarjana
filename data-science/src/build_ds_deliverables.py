@@ -8,9 +8,9 @@ Tahapan yang dijalankan secara deterministik & reproducible:
    - Ekstraksi Laporan Summary Sales D'Retail (2024, 2025, 2026)
    - Ekstraksi 6 PDF Laporan Stok Bulanan Aktual (November 2026) & audit bug spreadsheet manual
    - Ekstraksi Data Pembelian Ayam.xlsx (memisahkan item non-ayam 'Tahu')
-2. Kalibrasi Empiris Omset -> Potong Ayam (r = 0.9953, MAPE = 2.37%) & Konstruksi Grid Harian 1.065 Hari
+2. Kalibrasi Omset -> Potong Ayam (r = 0.9953, MAPE = 2.37%) & Konstruksi Grid Harian 1.065 Hari
 3. Validasi & Rekonsiliasi Bulanan (< 1% diff vs D'Retail TOTAL & 0 diff vs PDF Rekap)
-4. Feature Engineering Kalender Akademik UNY, Rezim Penutupan Gerbang, & Fitur Lag/Rolling (Zero Data Leakage)
+4. Feature Engineering Kalender Akademik UNY, Penanda Penutupan Gerbang, & Fitur Lag/Rolling (Zero Data Leakage)
 5. Perhitungan Safety Stock & Reorder Point (Total, Per 6 Potongan, & Skala Periode Akademik)
 6. Evaluasi Baseline Forecasting vs Random Forest (Dengan/Tanpa Fitur Kalender Akademik)
 7. Generasi 8 Grafik Resolusi Tinggi (PNG 180 DPI)
@@ -65,14 +65,19 @@ SQL_DIR = DS_DIR / "sql"
 
 
 def resolve_raw_dir() -> Path:
-    """Cari folder data mentah UMKM secara portabel (env, paket data/raw, atau workspace)."""
+    """Cari folder data mentah UMKM secara portabel (env, paket data/raw, atau folder kerja DS)."""
     candidates = []
     if os.environ.get("AGS_RAW_DIR"):
         candidates.append(Path(os.environ["AGS_RAW_DIR"]))
     candidates.extend([
         DS_DIR / "data" / "raw",
+        DS_DIR / "Data Mentah AGS",
         BASE_DIR / "data" / "raw",
+        BASE_DIR / "Data Mentah AGS",
+        BASE_DIR.parent / "DataScience" / "Data Mentah AGS",
+        DS_DIR.parent.parent / "DataScience" / "Data Mentah AGS",
         BASE_DIR / "Project Brief (DL 20 DES)" / "Data dari UMKM",
+        BASE_DIR / "Project Brief (DL 20 DES)" / "DataScience" / "Data Mentah AGS",
     ])
     for cand in candidates:
         if cand.exists() and list(cand.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx")):
@@ -180,14 +185,14 @@ def extract_dretail_sales() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 
 def bersihkan_stok_fisik(df_stok: pd.DataFrame) -> pd.DataFrame:
-    """Rekonstruksi pemakaian dari stok fisik berurutan dan tandai 3 jenis anomali spreadsheet."""
-    # Audit & pembersihan anomali spreadsheet manual
+    """Rekonstruksi pemakaian dari stok fisik berurutan dan tandai 4 peristiwa anomali buku dapur & spreadsheet."""
+    # Audit & pembersihan anomali buku dapur dan spreadsheet manual
     df_stok["fisik_so_bersih"] = df_stok["fisik_so_raw"]
-    # Anomali 1: Dada Lembut 2026-11-14 sel Fisik SO dibiarkan '-' padahal Stok Akhir Buku = 20
+    # Anomali spreadsheet 14-16 Nov: Dada Lembut 2026-11-14 sel Fisik SO dibiarkan '-' padahal Stok Akhir Buku = 20
     mask_dl14 = (df_stok["bahan"] == "Dada Lembut") & (df_stok["tanggal"] == "2026-11-14")
     df_stok.loc[mask_dl14, "fisik_so_bersih"] = 20.0
 
-    # Stok akhir fisik kontinu (hari Minggu forward-fill dari Sabtu karena outlet tutup, masuk=0, keluar=0)
+    # Stok akhir fisik berurutan (hari Minggu forward-fill dari Sabtu karena outlet tutup, masuk=0, keluar=0)
     df_stok["stok_akhir_fisik_bersih"] = df_stok.groupby("bahan")["fisik_so_bersih"].ffill()
     mask_nov1 = df_stok["tanggal"] == "2026-11-01"
     df_stok.loc[mask_nov1, "stok_akhir_fisik_bersih"] = df_stok.loc[mask_nov1, "stok_awal_buku"].astype(float)
@@ -202,12 +207,19 @@ def bersihkan_stok_fisik(df_stok: pd.DataFrame) -> pd.DataFrame:
     df_stok["stok_awal_bersih"] = df_stok["stok_awal_bersih"].astype(int)
     df_stok["stok_akhir_fisik_bersih"] = df_stok["stok_akhir_fisik_bersih"].astype(int)
 
-    # Tandai jenis anomali secara transparan
+    # Tandai 4 jenis anomali pencatatan buku dapur & sel/rumus spreadsheet secara transparan
     df_stok["selisih_pencatatan_dapur"] = df_stok["keluar_buku"] - df_stok["pemakaian_aktual_fisik"]
     df_stok["flag_anomali"] = "normal"
     df_stok.loc[df_stok["tanggal"] == "2026-11-03", "flag_anomali"] = "outlier_pencatatan_shift1"
-    df_stok.loc[mask_dl14, "flag_anomali"] = "fisik_so_kosong_di_spreadsheet"
-    # Deteksi bug referensi sel bergeser pada Stok Awal spreadsheet asli
+    # Rangkaian sel Fisik SO Dada Lembut kosong pada 14 Nov (-20) yang membuat Stok Awal 15-16 Nov terbaca 0 (+20 di 16 Nov)
+    mask_dl_kosong_chain = (df_stok["bahan"] == "Dada Lembut") & (
+        df_stok["tanggal"].isin(["2026-11-14", "2026-11-15", "2026-11-16"])
+    )
+    df_stok.loc[mask_dl_kosong_chain, "flag_anomali"] = "fisik_so_kosong_di_spreadsheet"
+    # Selisih catat 1 pack Dada Lembut (20 potong) pada 23 Nov: tertulis keluar 20 tanpa catatan masuk, fisik kulkas tetap 20
+    mask_dl23 = (df_stok["bahan"] == "Dada Lembut") & (df_stok["tanggal"] == "2026-11-23")
+    df_stok.loc[mask_dl23, "flag_anomali"] = "selisih_catat_dada_lembut"
+    # Bug referensi sel bergeser pada rumus Stok Awal (mengambil Fisik SO H-2) di 5 lembar karkas tanggal 26-29 Nov
     mask_ref_bug = (df_stok["stok_awal_buku"] != df_stok["stok_awal_bersih"]) & (df_stok["tanggal"] >= "2026-11-26")
     df_stok.loc[mask_ref_bug, "flag_anomali"] = "bug_referensi_stok_awal"
     return df_stok
@@ -350,7 +362,7 @@ def kalibrasi_omset_ke_potong(daily_stok: pd.DataFrame, df_sales: pd.DataFrame) 
 
 
 def tambah_fitur_kalender(df: pd.DataFrame) -> pd.DataFrame:
-    """Fitur waktu, penanda rezim 2026, periode kalender akademik UNY, dan encoding siklikal."""
+    """Fitur waktu, penanda penutupan gerbang 2026, periode kalender akademik UNY, dan encoding siklikal."""
     # Feature Engineering Waktu & Kalender Akademik UNY
     df["tahun"] = df["dt"].dt.year
     df["bulan"] = df["dt"].dt.month
@@ -362,7 +374,7 @@ def tambah_fitur_kalender(df: pd.DataFrame) -> pd.DataFrame:
     df["is_akhir_pekan"] = df["hari_ke"].isin([5, 6]).astype(int)
     df["is_minggu_tutup"] = ((df["hari_ke"] == 6) & (df["is_buka"] == 0)).astype(int)
 
-    # Penanda rezim operasional 2026 (penutupan gerbang kampus & Sabtu tutup 18 minggu)
+    # Penanda perubahan operasional 2026 (penutupan gerbang kampus & Sabtu tutup 18 minggu)
     df["is_setelah_penutupan_gerbang"] = (df["tanggal"] >= TANGGAL_PENUTUPAN_GERBANG).astype(int)
     df["is_sabtu_tutup_2026"] = (
         (df["hari_ke"] == 5)
@@ -547,8 +559,11 @@ def build_monthly_reconciliation(df: pd.DataFrame) -> pd.DataFrame:
         rows = list(wb.active.iter_rows(values_only=True))
         hdr_idx = next(i for i, r in enumerate(rows) if r[0] == "Date")
         for r in rows[hdr_idx + 1:]:
-            if r[0] and str(r[0]).upper() != "TOTAL":
-                raw_rows.append({"ym": str(r[0])[:7], "omset_excel": float(r[10] or 0), "tx_excel": int(round(float(r[10]) / float(r[11])))})
+            if r[0] and str(r[0]).strip().upper() != "TOTAL":
+                omset_val = float(r[10] or 0)
+                avg_val = float(r[11] or 0)
+                tx_val = int(round(omset_val / avg_val)) if avg_val > 0 else 0
+                raw_rows.append({"ym": str(r[0])[:7], "omset_excel": omset_val, "tx_excel": tx_val})
         wb.close()
 
     df_raw_m = pd.DataFrame(raw_rows).groupby("ym", as_index=False).agg(
@@ -745,7 +760,7 @@ def evaluate_baselines_and_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.
         "Baseline Hari dalam Seminggu (train)": "baseline_dow_train",
         "Baseline Hari dalam Seminggu (28 hari terakhir)": "baseline_dow_recent28",
         "Random Forest (Tanpa Fitur Kalender Akademik)": "pred_rf_tanpa_kalender",
-        "Random Forest (Dengan Fitur Kalender Akademik & Rezim)": "pred_rf_dengan_kalender",
+        "Random Forest (Dengan Fitur Kalender & Penutupan Gerbang)": "pred_rf_dengan_kalender",
     }
 
     eval_rows = []
@@ -822,7 +837,7 @@ def plot_pola_hari_shift(df: pd.DataFrame, df_stok: pd.DataFrame) -> None:
     ax1.bar(x + w / 2, dow_26.values, width=w, color=WARNA_UTAMA, label="2026 (Hari Buka)")
     ax1.set_xticks(x)
     ax1.set_xticklabels(dow_order)
-    ax1.set_title("Rata-rata Pemakaian per Hari dalam Seminggu", fontsize=11.5, fontweight="bold")
+    ax1.set_title("Rata-rata Pemakaian Ayam per Hari dalam Seminggu", fontsize=11.5, fontweight="bold")
     ax1.set_ylabel("Potong Ayam / Hari")
     ax1.legend(fontsize=9)
 
@@ -834,10 +849,10 @@ def plot_pola_hari_shift(df: pd.DataFrame, df_stok: pd.DataFrame) -> None:
     ax2.bar(["Shift 1 (Pagi–Siang)", "Shift 2 (Sore–Malam)"], [s1_tot, s2_tot], color=[WARNA_UTAMA, WARNA_SEKUNDER], width=0.52)
     for idx, val in enumerate([s1_tot, s2_tot]):
         pct = val / (s1_tot + s2_tot) * 100
-        ax2.text(idx, val + 80, f"{int(val):,} ptg\n({pct:.1f}%)", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
+        ax2.text(idx, val + 80, f"{int(val):,} potong\n({pct:.1f}%)", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
     ax2.set_ylim(0, max(s1_tot, s2_tot) * 1.22)
-    ax2.set_title("Proporsi Pemakaian per Shift (Nov 2026, Bersih)", fontsize=11.5, fontweight="bold")
-    ax2.set_ylabel("Total Potong Ayam")
+    ax2.set_title("Proporsi Pemakaian Ayam per Shift (Nov 2026, Bersih)", fontsize=11.5, fontweight="bold")
+    ax2.set_ylabel("Total Pemakaian Ayam (Potong)")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "02_pola_hari_dan_shift_pemakaian_ayam.png")
     plt.close(fig)
@@ -857,14 +872,16 @@ def plot_kalender_akademik(df: pd.DataFrame) -> None:
 
     fig, ax = plt.subplots(figsize=(10.5, 4.8), dpi=180)
     sns.boxplot(data=p_df, x="periode_label", y="pemakaian_ayam", hue="periode_label", order=order_p,
-                hue_order=order_p, palette="YlOrBr", legend=False, ax=ax)
+                hue_order=order_p, palette="YlOrBr", dodge=False, ax=ax)
+    if ax.get_legend() is not None:
+        ax.get_legend().remove()
     means_p = p_df.groupby("periode_label")["pemakaian_ayam"].mean().reindex(order_p)
     for i, mval in enumerate(means_p.values):
-        ax.text(i, mval + 8, f"Mean: {mval:.0f} ptg", ha="center", va="bottom", fontweight="bold", fontsize=9.2, color="#1E293B",
+        ax.text(i, mval + 8, f"Rata-rata: {mval:.0f} potong", ha="center", va="bottom", fontweight="bold", fontsize=9.0, color="#1E293B",
                 bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="#CBD5E1", alpha=0.9))
     ax.set_title("Distribusi Pemakaian Ayam Harian Berdasarkan Kalender Akademik UNY (Hari Buka)", fontsize=12, fontweight="bold")
     ax.set_xlabel("")
-    ax.set_ylabel("Pemakaian Harian (Potong Ayam)")
+    ax.set_ylabel("Pemakaian Ayam Harian (Potong)")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "03_dampak_kalender_akademik_uny.png")
     plt.close(fig)
@@ -880,8 +897,8 @@ def plot_komposisi_supplier(df_stok: pd.DataFrame, df_pembelian: pd.DataFrame) -
         v = b.get_width()
         ax1.text(v + 20, b.get_y() + b.get_height() / 2, f"{int(v):,} ({v/tot_p*100:.1f}%)", va="center", fontsize=9.5, fontweight="bold")
     ax1.set_xlim(0, part_sum.max() * 1.25)
-    ax1.set_title("Total Pemakaian Aktual per Potongan (Nov 2026)", fontsize=11.5, fontweight="bold")
-    ax1.set_xlabel("Total Potong Ayam")
+    ax1.set_title("Total Pemakaian Ayam Aktual per Potongan (Nov 2026)", fontsize=11.5, fontweight="bold")
+    ax1.set_xlabel("Total Pemakaian Ayam (Potong)")
 
     sup_ayam = df_pembelian[df_pembelian["is_ayam"] == 1].copy()
     ax2.hist(sup_ayam["jam_desimal"], bins=12, color=WARNA_BIRU, edgecolor="white", alpha=0.88)
@@ -903,21 +920,24 @@ def plot_audit_selisih_so(df_stok: pd.DataFrame) -> None:
         pemakaian_aktual=("pemakaian_aktual_fisik", "sum"),
         selisih_so=("selisih_so_raw", "sum"),
     )
-    fig, ax = plt.subplots(figsize=(12, 4.8), dpi=180)
+    anom_dates = {"2026-11-03", "2026-11-14", "2026-11-16", "2026-11-23", "2026-11-26", "2026-11-27", "2026-11-28"}
+    fig, ax = plt.subplots(figsize=(12, 4.9), dpi=180)
     colors_so = [
-        "#DC2626" if (dt == "2026-11-03" or dt >= "2026-11-26") else (WARNA_SEKUNDER if abs(v) > 0 else WARNA_HIJAU)
+        "#DC2626" if dt in anom_dates else (WARNA_SEKUNDER if abs(v) > 0 else WARNA_HIJAU)
         for dt, v in zip(so_daily["tanggal"], so_daily["selisih_so"], strict=True)
     ]
     ax.bar(so_daily["tanggal"], so_daily["selisih_so"], color=colors_so)
     ax.axhline(0, color="#334155", lw=1)
-    ax.annotate("Outlier Kertas S1 (+171 ptg)", xy=("2026-11-03", 171), xytext=("2026-11-05", 150),
-                arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=9)
-    ax.annotate("Sel SO Kosong DL (-20/+20)", xy=("2026-11-14", -20), xytext=("2026-11-11", -50),
-                arrowprops=dict(arrowstyle="->", color=WARNA_SEKUNDER), fontweight="bold", color="#B45309", fontsize=8.8)
-    ax.annotate("Bug Referensi Sel Bergeser\n(+43 & +29 ptg)", xy=("2026-11-27", 43), xytext=("2026-11-20", 85),
-                arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=9)
-    ax.set_title("Audit Selisih Stock Opname Harian yang Dilaporkan Spreadsheet Manual (Nov 2026)", fontsize=12, fontweight="bold")
-    ax.set_ylabel("Selisih SO (Potong)")
+    ax.annotate("1) Salah Tulis Kertas S1\n(+171 potong)", xy=("2026-11-03", 171), xytext=("2026-11-04", 138),
+                arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=8.8)
+    ax.annotate("2) Sel SO Kosong DL\n(-20 lalu pantul +20)", xy=("2026-11-14", -20), xytext=("2026-11-08", -52),
+                arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#B45309", fontsize=8.6)
+    ax.annotate("3) Selisih Catat 1 Pack DL\n(+20 potong)", xy=("2026-11-23", 20), xytext=("2026-11-17", 72),
+                arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=8.6)
+    ax.annotate("4) Rumus Stok Awal H-2\n(-5, +43, +29 = +67 bersih)", xy=("2026-11-27", 43), xytext=("2026-11-20", 125),
+                arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=8.8)
+    ax.set_title("Audit 4 Sumber Selisih Stok Ayam Harian pada Stock Opname Spreadsheet (Nov 2026)", fontsize=12, fontweight="bold")
+    ax.set_ylabel("Selisih Stok Ayam SO (Potong)")
     plt.xticks(rotation=45, ha="right", fontsize=8.5)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "05_audit_selisih_so_dan_bug_spreadsheet_nov2026.png")
@@ -942,7 +962,7 @@ def plot_kalibrasi(df: pd.DataFrame, cal_info: dict) -> None:
     )
     ax.set_title("Kalibrasi Konversi Omset D'Retail ke Pemakaian Ayam Aktual (Nov 2026)", fontsize=12, fontweight="bold")
     ax.set_xlabel("Omset Harian D'Retail (Juta Rupiah)")
-    ax.set_ylabel("Pemakaian Fisik Aktual (Potong Ayam)")
+    ax.set_ylabel("Pemakaian Ayam Aktual di Dapur (Potong)")
     ax.legend(loc="lower right", fontsize=9)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "06_kalibrasi_omzet_ke_potong_ayam.png")
@@ -964,8 +984,8 @@ def plot_safety_stock(df_ss: pd.DataFrame) -> None:
         ax.text(i + w, ss_parts.loc[b_name, "rata_rata_stok_akhir_nov2026"] + 1.5, f"{ss_parts.loc[b_name, 'rata_rata_stok_akhir_nov2026']:.0f}", ha="center", fontsize=8.5, fontweight="bold")
     ax.set_xticks(x)
     ax.set_xticklabels(ORDER_POTONGAN)
-    ax.set_title("Rekomendasi Safety Stock & ROP Pagi vs Stok Akhir Aktual per Potongan Ayam", fontsize=12, fontweight="bold")
-    ax.set_ylabel("Jumlah (Potong Ayam)")
+    ax.set_title("Rekomendasi Safety Stock & Stok Siap Pagi vs Sisa Stok Ayam Malam per Potongan", fontsize=12, fontweight="bold")
+    ax.set_ylabel("Jumlah Stok Ayam (Potong)")
     ax.legend(fontsize=9)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "07_rekomendasi_safety_stock_per_potongan.png")
@@ -976,10 +996,10 @@ def plot_evaluasi(df: pd.DataFrame, df_pred: pd.DataFrame, df_eval: pd.DataFrame
     """Grafik 8: Evaluasi Baseline vs Random Forest pada Periode Uji (Okt-Des 2026)."""
     test_plot = df[df["split_set"] == "test"].merge(df_pred, on="tanggal", how="left")
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.8), dpi=180, gridspec_kw={"width_ratios": [1.7, 1]})
-    ax1.plot(test_plot["dt"], test_plot["pemakaian_ayam"], color="#0F172A", lw=2.2, label="Target (Okt/1 Des Kalibrasi, Nov Aktual)")
-    ax1.plot(test_plot["dt"], test_plot["baseline_dow_recent28"], color=WARNA_ABU, ls="--", lw=1.6, label="Baseline Terkuat: DOW (28 Hari Terakhir)")
-    ax1.plot(test_plot["dt"], test_plot["pred_rf_dengan_kalender"], color=WARNA_UTAMA, lw=1.9, label="RF + Fitur Kalender (Side Quest DS)")
-    ax1.set_title("Perbandingan Prediksi vs Aktual pada Data Uji (Okt–Des 2026)", fontsize=11.5, fontweight="bold")
+    ax1.plot(test_plot["dt"], test_plot["pemakaian_ayam"], color="#0F172A", lw=2.2, label="Pemakaian Ayam Aktual & Kalibrasi")
+    ax1.plot(test_plot["dt"], test_plot["baseline_dow_recent28"], color=WARNA_ABU, ls="--", lw=1.6, label="Rata-rata Hari Sama (28 Hari Terakhir)")
+    ax1.plot(test_plot["dt"], test_plot["pred_rf_dengan_kalender"], color=WARNA_UTAMA, lw=1.9, label="Prediksi RF + Kalender UNY")
+    ax1.set_title("Prediksi vs Pemakaian Ayam Aktual pada Data Uji (Okt–Des 2026)", fontsize=11.5, fontweight="bold")
     ax1.set_ylabel("Potong Ayam / Hari")
     ax1.xaxis.set_major_formatter(mdates.DateFormatter("%d %b"))
     plt.setp(ax1.xaxis.get_majorticklabels(), rotation=30, ha="right")
@@ -991,18 +1011,18 @@ def plot_evaluasi(df: pd.DataFrame, df_pred: pd.DataFrame, df_eval: pd.DataFrame
         "Baseline\nDOW (Train)",
         "Baseline DOW\n(28 Hari)",
         "RF Tanpa\nKalender",
-        "RF + Kalender\n& Rezim",
+        "RF + Kalender\n& Gerbang",
     ]
     x_e = np.arange(len(eval_t))
-    ax2.bar(x_e - 0.18, eval_t["mae"], width=0.36, color=WARNA_UTAMA, label="MAE (Potong)")
-    ax2.bar(x_e + 0.18, eval_t["rmse"], width=0.36, color=WARNA_BIRU, label="RMSE (Potong)")
+    ax2.bar(x_e - 0.18, eval_t["mae"], width=0.36, color=WARNA_UTAMA, label="MAE (Potong Ayam)")
+    ax2.bar(x_e + 0.18, eval_t["rmse"], width=0.36, color=WARNA_BIRU, label="RMSE (Potong Ayam)")
     for i, (m_v, r_v) in enumerate(zip(eval_t["mae"], eval_t["rmse"], strict=True)):
         ax2.text(i - 0.18, m_v + 1.5, f"{m_v:.1f}", ha="center", fontsize=8, fontweight="bold")
         ax2.text(i + 0.18, r_v + 1.5, f"{r_v:.1f}", ha="center", fontsize=8, fontweight="bold")
     ax2.set_xticks(x_e)
     ax2.set_xticklabels(short_names, fontsize=8.5)
-    ax2.set_title("Metrik Error pada Data Uji (Lebih Kecil = Lebih Baik)", fontsize=11.5, fontweight="bold")
-    ax2.set_ylabel("Error (Potong Ayam)")
+    ax2.set_title("Tingkat Meleset Prediksi Pemakaian Ayam (Data Uji)", fontsize=11.5, fontweight="bold")
+    ax2.set_ylabel("Error Prediksi (Potong Ayam / Hari)")
     ax2.legend(fontsize=8.8)
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "08_evaluasi_baseline_vs_forecasting_test.png")
@@ -1183,6 +1203,7 @@ FROM (
         "safety_stock_rekomendasi", "rop_pagi_pra_supplier", "rata_rata_stok_akhir_nov2026",
         "faktor_pkkmb", "faktor_libur_ramadhan", "catatan_operasional",
     ]
+    ss_update_set = ", ".join(f"{c} = EXCLUDED.{c}" for c in ss_cols if c != "nama_bahan")
     for _, r in df_ss.iterrows():
         vals = [
             sql_str(r["nama_bahan"]), sql_str(r["tingkat"]), str(r["proporsi_persen"]),
@@ -1194,9 +1215,7 @@ FROM (
         ]
         lines.append(
             f"INSERT INTO ds_safety_stock_parameter ({', '.join(ss_cols)}) "
-            f"VALUES ({', '.join(vals)}) ON CONFLICT (nama_bahan) DO UPDATE SET "
-            f"safety_stock_rekomendasi = EXCLUDED.safety_stock_rekomendasi, "
-            f"rop_pagi_pra_supplier = EXCLUDED.rop_pagi_pra_supplier;"
+            f"VALUES ({', '.join(vals)}) ON CONFLICT (nama_bahan) DO UPDATE SET {ss_update_set};"
         )
 
     # 2) Pemakaian Ayam Harian (1.065 baris dalam batch multi-row)
@@ -1234,10 +1253,11 @@ FROM (
                 sql_str(r["split_set"]),
             ]
             val_tuples.append("(" + ", ".join(vt) + ")")
+        daily_update_set = ", ".join(f"{c} = EXCLUDED.{c}" for c in daily_cols if c != "tanggal")
         lines.append(
             f"INSERT INTO ds_pemakaian_ayam_harian ({', '.join(daily_cols)}) VALUES\n  "
             + ",\n  ".join(val_tuples)
-            + "\nON CONFLICT (tanggal) DO UPDATE SET pemakaian_ayam = EXCLUDED.pemakaian_ayam, omset = EXCLUDED.omset;"
+            + f"\nON CONFLICT (tanggal) DO UPDATE SET {daily_update_set};"
         )
 
     # 3) Stok per Potongan Nov 2026
@@ -1258,10 +1278,11 @@ FROM (
             sql_str(r["flag_anomali"]),
         ]
         val_tuples.append("(" + ", ".join(vt) + ")")
+    stok_update_set = ", ".join(f"{c} = EXCLUDED.{c}" for c in stok_cols if c not in ("tanggal", "bahan"))
     lines.append(
         f"INSERT INTO ds_stok_potongan_harian ({', '.join(stok_cols)}) VALUES\n  "
         + ",\n  ".join(val_tuples)
-        + "\nON CONFLICT (tanggal, bahan) DO UPDATE SET pemakaian_aktual_fisik = EXCLUDED.pemakaian_aktual_fisik;"
+        + f"\nON CONFLICT (tanggal, bahan) DO UPDATE SET {stok_update_set};"
     )
 
     # 4) Pembelian Supplier (162 baris)
@@ -1338,7 +1359,7 @@ def main() -> None:
     generate_sql_scripts(df_daily_out, df_stok, df_pembelian, df_ss)
 
     print("\n=== RINGKASAN VERIFIKASI PIPELINE DS ===")
-    print(f"Total hari kontinu dataset harian : {len(df_daily_out)} ({df_daily_out['tanggal'].min()} s.d. {df_daily_out['tanggal'].max()})")
+    print(f"Total hari berurutan dataset harian : {len(df_daily_out)} ({df_daily_out['tanggal'].min()} s.d. {df_daily_out['tanggal'].max()})")
     print(f"Total hari buka D'Retail          : {int(df_daily_out['is_buka'].sum())} hari | Total transaksi: {int(df_daily_out['jumlah_transaksi'].sum()):,}")
     print(f"Max selisih rekonsiliasi bulanan  : {df_rekon['selisih_omset_persen'].max():.4f}% (Syarat W4: < 1.00%)")
     print(f"Kalibrasi Omset -> Potong Ayam    : Rp {cal_info['rp_per_potong']:,.2f}/potong (r={cal_info['corr_omset']:.4f}, MAE={cal_info['cal_mae']:.2f}, MAPE={cal_info['cal_mape']:.2f}%)")

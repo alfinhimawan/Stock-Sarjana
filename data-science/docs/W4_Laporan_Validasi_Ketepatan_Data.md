@@ -4,42 +4,36 @@
 | :--- | :--- |
 | Tim Capstone | A26-CS281 (StokSarjana) |
 | PIC Pengujian Data (W1-W4) | Afzaal Mawla Syamsher Ulhaq (DS015B6Y0067) dan Muhamad Anggara Ramadhan (DS318B6Y1913) |
-| Skrip Otomasi dan Cek Otomatis | build_ds_deliverables.py (folder src di dalam paket ini) |
+| Skrip Pemeriksaan Otomatis | `data-science/src/build_ds_deliverables.py` |
 
----
+## 1. Ringkasan Hasil Pengujian Ketepatan Data
 
-## 1. Ringkasan Hasil Pengujian Ketepatan Data (Rencana Pengujian Project Plan)
-
-Setelah proses pembersihan data selesai dan berkas akhir dataset tersimpan, skrip pipeline build_ds_deliverables.py menjalankan tujuh pemeriksaan ketepatan data ayam, dan ketujuh pemeriksaan tersebut dirangkum pada tabel berikut.
+Setiap kali dijalankan, skrip `build_ds_deliverables.py` memverifikasi tujuh kriteria kualitas data dari Project Plan melalui pemeriksaan otomatis (`assert`) sebelum menyimpan berkas keluaran.
 
 | Kode Uji | Aspek yang Diuji | Kriteria Kelulusan (Project Plan) | Hasil Aktual | Status |
 | :--- | :--- | :--- | :--- | :---: |
-| **DS-01** | Rekonsiliasi total bulanan terhadap *Laporan Summary Sales* D'Retail (`2024-2026`, `36` bulan) | Selisih bulanan `< 1%` dan dijelaskan bila ada | Selisih maksimum `0,0000%` (Rp 0) di seluruh 36 bulan. Jumlah tahunan cocok 100% dengan baris `TOTAL`: Rp 1.247.964.915 di 2024, Rp 1.073.373.250 di 2025, dan Rp 813.612.505 di 2026 | **LULUS** |
-| **DS-02** | Rekonsiliasi 6 PDF Laporan Stok Bulanan Nov 2026 terhadap `REKAP TOTAL BULANAN` | Cocok dengan angka rekap PDF | Selisih 0 potong pada `Masuk`, `Keluar Shift 1`, dan `Keluar Shift 2` untuk ke-6 potongan (180 baris = 30 hari x 6 potongan) | **LULUS** |
-| **DS-03** | Cek duplikat tanggal, kelengkapan deret tanggal, dan nilai kosong (`NaN`) | Tidak ada duplikat tanggal dan tidak ada nilai kosong | 0 duplikat tanggal pada 1.065 baris berurutan (`2024-01-02` s.d. `2026-12-01`), dan 0 nilai `NaN` di semua kolom. Nol `NaN` ini tercapai karena sembilan kolom observasi stok November memakai sentinel value -1 pada hari di luar November 2026 sebagai penanda tidak ada observasi, bukan nilai kosong | **LULUS** |
-| **DS-04** | Pembersihan nilai tidak wajar dan item di luar scope MVP (`Data Pembelian Ayam.xlsx` dan `STOK *.pdf`) | Outlier, sel kosong, bug referensi, dan non-ayam tertangani | 17 baris `Tahu` diberi penanda `is_ayam = 0`. Outlier `2026-11-03` (+171 ptg), sel kosong `2026-11-14` Dada Lembut, dan bug referensi `26-30 Nov` terdeteksi lalu dihitung ulang menjadi angka bersih 6.352 ptg. Angka `keluar_buku` mentah 6.554 ptg hanya disimpan sebagai kolom audit | **LULUS** |
-| **DS-05** | Kelengkapan jawaban pertanyaan bisnis (W1 dan W3) | Minimal 4 pertanyaan bisnis terjawab dengan visualisasi dan *safety stock* | 4 pertanyaan bisnis (PB1-PB4), masing-masing terhubung ke keputusan koordinator, terjawab lengkap disertai temuan pendukung komposisi 6 potongan vs kiriman pemasok, 8 grafik PNG, tabel *safety stock* (100 potong total; rincian 23/22/23/21/13/10), dan *ROP* pagi 269 potong sebagai batas aman sebelum pemasok tiba (kedatangan pukul 10.00-12.00 WIB terkonfirmasi UMKM) | **LULUS** |
-| **DS-06** | Uji kewajaran prediksi, evaluasi fitur (Side Quest DS), dan bebas *data leakage* (dukungan W3 dan W5) | Tidak ada prediksi negatif, tidak ada kebocoran fitur, dan perbandingan jujur terhadap baseline terkuat | Pada `test (62 hari)`, RF + Kalender UNY (MAE 26,32) mengalahkan baseline terkuat DOW 28 hari terakhir (MAE 29,31) dan RF Tanpa Kalender (29,33). Pada Nov aktual (30 hari), RF + Kalender juga lebih rendah (MAE 16,49 lawan 20,93). Nilai `prediksi_minimum = 0,0`, kolom stok Nov dengan sentinel value `-1` dipisahkan dari fitur training, dan tiga kolom turunan catatan tutup (`is_libur_nasional_cuti`, `is_kuliah_aktif`, `is_sabtu_tutup_2026`) dikeluarkan dari fitur karena bocor hari-H | **LULUS** |
-| **DS-07** | Validasi skema dan *seed* SQL PostgreSQL (Neon) plus serah terima kamus data | Dataset siap dipakai tim AI dan Back-end | 01_schema_postgresql.sql, 02_seed_data_postgresql.sql, dan kamus data sudah lengkap | **LULUS** |
+| **DS-01** | Rekonsiliasi total bulanan terhadap Laporan Summary Sales D'Retail (2024-2026, 36 bulan) | Selisih bulanan < 1% dan dijelaskan bila ada | Selisih maksimum 0,0000% (Rp0) di seluruh 36 bulan. Total tahunan cocok 100% dengan baris `TOTAL` Excel: Rp1.247.964.915 (2024), Rp1.073.373.250 (2025), dan Rp813.612.505 (2026) | **LULUS** |
+| **DS-02** | Rekonsiliasi 6 PDF laporan stok bulanan Nov 2026 terhadap baris `REKAP TOTAL BULANAN` | Cocok dengan angka rekap PDF | Selisih 0 potong pada kolom `Masuk`, `Keluar Shift 1`, dan `Keluar Shift 2` di keenam potongan (180 baris = 30 hari x 6 potongan) | **LULUS** |
+| **DS-03** | Pemeriksaan duplikat tanggal, kelengkapan deret waktu, dan nilai kosong (`NaN`) | 0 duplikat tanggal dan 0 nilai kosong | 0 duplikat pada 1.065 tanggal berurutan (`2024-01-02` s.d. `2026-12-01`) dan 0 `NaN` di semua kolom (sembilan kolom stok khusus Nov memakai sentinel `-1` di luar Nov 2026) | **LULUS** |
+| **DS-04** | Pembersihan anomali pencatatan dan pemisahan item non-ayam (`Data Pembelian Ayam.xlsx` dan `STOK *.pdf`) | Outlier, sel kosong, bug rumus, dan bahan non-ayam tertangani | 17 baris `Tahu` ditandai `is_ayam = 0`. Dua selisih buku dapur (`2026-11-03` +171 potong & `2026-11-23` Dada Lembut +20 potong) serta dua anomali spreadsheet (sel kosong `14-16 Nov` Dada Lembut -20/+20 & bug rumus Stok Awal H-2 `26-29 Nov` bersih +67 potong) dikoreksi menjadi pemakaian bersih 6.352 potong (`keluar_buku` 6.554 potong disimpan untuk audit) | **LULUS** |
+| **DS-05** | Kelengkapan jawaban pertanyaan bisnis (W1 dan W3) | Minimal 4 pertanyaan bisnis terjawab lengkap dengan visualisasi dan *safety stock* | PB1-PB4 terjawab lengkap dengan keputusan koordinator yang dibantu, komposisi 6 potongan vs kiriman pemasok (terkonfirmasi 3 faktur PT. Saliman Riyanto Raharjo 3/4/7 Des 2026), 8 grafik PNG, *safety stock* 100 ptg (rincian 23/22/23/21/13/10), dan ROP pagi 269 ptg | **LULUS** |
+| **DS-06** | Uji kewajaran prediksi dan bebas *data leakage* pada evaluasi fitur (Side Quest DS) | Tidak ada prediksi negatif, bebas kebocoran hari-H, dan dibandingkan dengan baseline terkuat | Pada `test` (62 hari), RF + Kalender (MAE 26,32) lebih rendah dari baseline terkuat DOW 28 hari (29,31) dan RF Tanpa Kalender (29,33); pada Nov aktual (30 hari) MAE 16,49 vs 20,93. `prediksi_minimum = 0,0`, serta 9 kolom sentinel `-1` dan 3 kolom bocor hari-H dikeluarkan dari fitur | **LULUS** |
+| **DS-07** | Kesiapan skema SQL PostgreSQL (Neon), seed data, dan kamus data serah terima | Dataset siap dimuat tim Back-end dan dipakai tim AI | `01_schema_postgresql.sql`, `02_seed_data_postgresql.sql` (*idempotent*), dan `docs/DATA_DICTIONARY.md` (termasuk aturan ekstraksi faktur W6) siap pakai | **LULUS** |
 
----
+## 2. Bukti Rekonsiliasi Omzet D'Retail dan Laporan Stok PDF
 
-## 2. Bukti Rekonsiliasi Tahunan dan Sampel Rekonsiliasi Bulanan (`rekonsiliasi_bulanan_dretail.csv`)
-
-Sebagai bukti pemeriksaan DS-01 dan DS-02 pada Bagian 1, rekonsiliasi omzet kasir dan stok ayam disajikan pada dua tabel berikut, yaitu rekonsiliasi omzet per berkas ekspor D'Retail dan rekonsiliasi stok ayam pada 6 PDF laporan stok bulanan November 2026.
-
-### A. Rekonsiliasi Per Berkas Ekspor D'Retail
+### A. Rekonsiliasi per Berkas Ekspor D'Retail (`rekonsiliasi_bulanan_dretail.csv`)
 
 | Berkas Ekspor D'Retail | Hari Buka | Total Omzet Baris `TOTAL` (Rp) | Total Harian Dataset (Rp) | Selisih (Rp) | Selisih (%) |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| `(AGS)Laporan_Summary_Sales_All_Branc-12-31-2024_23_59_59.xlsx` | 301 | 1.247.964.915 | 1.247.964.915 | 0 | `0,0000%` |
-| `(AGS)Laporan_Summary_Sales_All_Branc-12-31-2025_23_59_59.xlsx` | 301 | 1.073.373.250 | 1.073.373.250 | 0 | `0,0000%` |
-| `(AGS)Laporan_Summary_Sales_All_Branc-12-01-2026_23_59_59.xlsx` | 259 | 813.612.505 | 813.612.505 | 0 | `0,0000%` |
-| **Total Gabungan (2024-2026)** | **861** | **3.134.950.670** | **3.134.950.670** | **0** | **`0,0000%`** |
+| `(AGS)Laporan_Summary_Sales_All_Branc-12-31-2024_23_59_59.xlsx` | 301 | 1.247.964.915 | 1.247.964.915 | 0 | 0,0000% |
+| `(AGS)Laporan_Summary_Sales_All_Branc-12-31-2025_23_59_59.xlsx` | 301 | 1.073.373.250 | 1.073.373.250 | 0 | 0,0000% |
+| `(AGS)Laporan_Summary_Sales_All_Branc-12-01-2026_23_59_59.xlsx` | 259 | 813.612.505 | 813.612.505 | 0 | 0,0000% |
+| **Total Gabungan (2024-2026)** | **861** | **3.134.950.670** | **3.134.950.670** | **0** | **0,0000%** |
 
-### B. Rekonsiliasi 6 PDF Laporan Stok Bulanan November 2026
+### B. Rekonsiliasi 6 PDF Laporan Stok Ayam Bulanan November 2026
 
-| Bahan (Potongan Ayam) | Rekap Masuk PDF | Total Masuk | Rekap Keluar S1 PDF | Total S1 | Rekap Keluar S2 PDF | Total S2 | Pemakaian Fisik Bersih | Selisih Validasi |
+| Potongan Ayam | Rekap Ayam Masuk PDF | Total Masuk Terbaca | Rekap Keluar Shift 1 PDF | Total Shift 1 | Rekap Keluar Shift 2 PDF | Total Shift 2 | Pemakaian Ayam Bersih (Potong) | Selisih Validasi |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Dada Tulang | 1.275 | 1.275 | 976 | 976 | 371 | 371 | 1.308 | 0 |
 | Paha Atas | 1.283 | 1.283 | 986 | 986 | 373 | 373 | 1.312 | 0 |
@@ -49,16 +43,12 @@ Sebagai bukti pemeriksaan DS-01 dan DS-02 pada Bagian 1, rekonsiliasi omzet kasi
 | Dada Lembut | 460 | 460 | 500 | 500 | 0 | 0 | 460 | 0 |
 | **Total Nov 2026** | **6.199** | **6.199** | **4.975** | **4.975** | **1.579** | **1.579** | **6.352** | **0** |
 
----
+## 3. Catatan Audit Selisih Stok Ayam Dapur, Keterbatasan Kalibrasi, dan Perputaran Leftover
 
-## 3. Penjelasan Selisih Catatan Buku Dapur, SO Spreadsheet, dan Fisik Bersih
+Total ayam keluar di buku dapur selama November 2026 tercatat 6.554 potong, berselisih +202 potong di atas pemakaian ayam bersih 6.352 potong. Sebesar +171 potong (84,7%) dari selisih itu terjadi pada `2026-11-03` akibat salah tulis angka keluar Shift 1 di kertas dapur, ditambah +20 potong pada `2026-11-23` ketika `Dada Lembut` tertulis keluar 20 potong tanpa catatan stok masuk padahal stok kulkas malam hari masih utuh 20 potong. Di luar dua tanggal tersebut, akumulasi selisih bersih pencatatan keluar selama 28 hari lainnya hanya +11 potong (rata-rata +0,39 potong/hari).
 
-Berdasarkan hasil rekonsiliasi pada Bagian 2, total ayam keluar pada buku dapur selama November 2026 tercatat 6.554 potong, berselisih +202 potong ayam dari angka pemakaian fisik bersih ayam 6.352 potong. Mayoritas selisih stok ayam tersebut, sebesar +171 potong ayam (84,7%), berasal dari satu hari saja pada `2026-11-03` akibat kesalahan catat ayam keluar Shift 1 di kertas, sedangkan di luar tanggal tersebut selisih bersih stok ayam selama 29 hari kalender tinggal +31 potong ayam atau rata-rata +1,07 potong ayam per hari.
+Sementara itu, pada rekap `Selisih SO` PDF (+268 potong bersih), dua kejadian tambahan murni berasal dari sel dan rumus spreadsheet koordinator: sel `Fisik SO` `Dada Lembut` tanggal `2026-11-14` yang dikosongkan (`-20` pada 14 November lalu memantul `+20` pada 16 November, bersih 0 potong), serta pergeseran rumus kolom `Stok Awal` ke `Fisik SO` dua hari sebelumnya (H-2) pada lima lembar potongan karkas (ayam utuh 1 ekor yang dipotong 9, di luar `Dada Lembut`) tanggal 26-29 November yang menimbulkan selisih SO bersih +67 potong (-5 pada 26 November, +43 pada 27 November, dan +29 pada 28 November). Ditambah selisih kecil harian wajar +10 potong, seluruh +268 potong rekap SO PDF terjelaskan 100%. Setelah kami menghitung ulang pemakaian harian langsung dari stok berurutan (`Stok Fisik Akhir(t-1) + Masuk(t) - Stok Fisik Akhir(t)`), korelasi pemakaian ayam terhadap omzet kasir D'Retail naik dari r = 0,9006 menjadi r = 0,9953.
 
-Selain kesalahan tulis tersebut, sel `Stok Awal` di spreadsheet stok dapur pada 26-30 November 2026 mengalami pergeseran referensi baris, sehingga menimbulkan selisih stock opname (SO) palsu sebesar +43 potong ayam pada 27 November dan +29 potong ayam pada 28 November. Setelah kedua sumber selisih stok ayam tersebut ditangani, pemakaian ayam harian dihitung ulang dengan rumus `Stok Fisik Akhir(t-1) + Masuk(t) - Stok Fisik Akhir(t)`, dan korelasi pemakaian fisik ayam November 2026 terhadap omzet D'Retail mencapai r = 0,9953.
+Karena laporan fisik dapur baru tersedia untuk November 2026, pemakaian ayam pada `2024-01-02` sampai `2026-10-31` serta `2026-12-01` diestimasi dari omzet D'Retail memakai faktor Rp15.532,20/potong (MAPE 2,37% pada November 2026) dan diberi label `estimasi_terkalibrasi_dretail`. Faktor ini diturunkan saat rata-rata nilai struk November 2026 berada di Rp18.170, sehingga pemakaiannya ke belakang mengasumsikan harga efektif per porsi dan bauran menu pendamping relatif stabil. Sebagai catatan transparansi, rata-rata nilai struk di D'Retail tercatat Rp19.516 pada 2024 dan Rp19.476 pada 2025 sebelum turun ke Rp18.279 pada 2026; riwayat penyesuaian harga menu tahun 2024-2025 masih dikonfirmasi ke pihak UMKM.
 
-Selain data fisik November 2026 tersebut, catatan fisik ayam per potongan belum tersedia untuk periode lain, sehingga pemakaian ayam harian pada periode `2024-01-02` sampai `2026-10-31` dan `2026-12-01` merupakan estimasi terkalibrasi dari omzet D'Retail (Rp 15.532,20/potong ayam, MAPE 2,37% pada uji kalibrasi November 2026), bukan hasil hitungan fisik pemakaian ayam di dapur. Karena itu, seluruh baris estimasi pemakaian ayam tersebut ditandai dengan label `estimasi_terkalibrasi_dretail` pada kolom `sumber_pemakaian`.
-
-Penerapan faktor konversi Rp 15.532,20/potong ayam tersebut ke data omzet historis 2024-Oktober 2026 memiliki keterbatasan asumsi yang perlu dicatat. Faktor tersebut diturunkan dari pasangan data kasir dan stok fisik ayam November 2026 saat rata-rata nilai struk berada di Rp 18.170, sehingga penggunaannya pada tahun-tahun sebelumnya mengasumsikan struktur harga efektif per porsi ayam dan komposisi menu pendamping relatif tetap. Sebagai bukti, catatan kasir menunjukkan rata-rata nilai struk Rp 19.516 di 2024 dan Rp 19.476 di 2025 sebelum menjadi Rp 18.279 di 2026, sedangkan riwayat perubahan harga menu sedang dikonfirmasi kepada pengelola UMKM.
-
-Selain selisih stok ayam pada buku dapur, komponen *leftover* (LO) di kolom `Masuk (Sup + LO)` juga diverifikasi berdasarkan konfirmasi SOP UMKM tanggal 3 Desember 2026. Sisa ayam mentah malam hari masuk ke *freezer* dan terhitung dalam `Fisik SO`, sedangkan sisa ayam matang yang belum terjual disimpan di kulkas sebagai LO untuk dijual esok hari bila outlet buka, atau dibuang bila besok libur, lalu dicatat bersama kiriman pemasok di kolom `Masuk (Sup + LO)`. Pencocokan kedua sumber pada periode 1-30 November 2026 memperlihatkan total `Masuk (Sup + LO)` pada enam PDF stok sebesar 6.199 potong ayam, sedangkan total pembelian ayam murni dari pemasok yang tercatat pada `Data Pembelian Ayam.xlsx` dalam rentang yang sama berjumlah 6.130 potong ayam. Selisih +69 potong ayam antara kedua angka tersebut merupakan perputaran ulang ayam matang LO antarhari. Angka bersih `pemakaian_aktual_fisik = 6.352 potong` menunjukkan total porsi ayam siap jual yang terpakai selama November 2026, sedangkan pengurangan bahan mentah ayam murni tercatat 6.283 potong, sehingga selisih keduanya 1,09%, dan kedua angka tersebut sama-sama berkorelasi r > 0,995 terhadap omzet kasir.
+Kami juga memverifikasi komponen *leftover* (LO) pada kolom `Masuk (Sup + LO)` berdasarkan konfirmasi SOP tanggal 3 Desember 2026. Sisa ayam mentah malam hari masuk ke *freezer* dan terhitung di dalam `Fisik SO`, sedangkan ayam matang sisa yang masih layak disimpan di kulkas sebagai LO untuk dijual keesokan harinya bila outlet buka (atau dibuang bila besok libur) lalu dicatat masuk kembali pada `Masuk (Sup + LO)`. Sepanjang 1-30 November 2026, total `Masuk (Sup + LO)` di enam PDF berjumlah 6.199 potong, sedangkan pembelian murni dari pemasok di `Data Pembelian Ayam.xlsx` berjumlah 6.130 potong. Selisih +69 potong merupakan perputaran ayam matang LO antarhari, sehingga 6.352 potong merepresentasikan total porsi siap jual yang terpakai dan 6.283 potong merepresentasikan serapan ayam mentah murni (selisih 1,09%, keduanya berkorelasi r > 0,995 terhadap omzet kasir).

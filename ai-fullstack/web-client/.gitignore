@@ -1,0 +1,2 @@
+# Izinkan aset logo resmi di public/ ikut ter-commit untuk build & deploy Vercel
+!public/logo-ags.jpg

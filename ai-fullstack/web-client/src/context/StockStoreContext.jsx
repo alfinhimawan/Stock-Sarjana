@@ -1,0 +1,695 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import * as stockInApi from '@/api/stock-in.api';
+import * as stockOutApi from '@/api/stock-out.api';
+import * as stockApi from '@/api/stock.api';
+import * as opnameApi from '@/api/opname.api';
+import * as thresholdApi from '@/api/threshold.api';
+import * as recommendationApi from '@/api/recommendation.api';
+import * as receiptApi from '@/api/receipt.api';
+import * as dretailApi from '@/api/dretail.api';
+import {
+  extractApiErrorMessage,
+  getStoredToken,
+  isBackendUnavailableError,
+} from '@/api/http.client';
+import { useAuth } from '@/context/AuthContext';
+import {
+  buildForecastSeries,
+  buildInitialPreviewState,
+  DS_TOTAL_SAFETY_STOCK,
+  OFFICIAL_CHICKEN_ITEMS,
+} from '@/lib/mock-data';
+import {
+  formatDayMonthId,
+  formatFileSize,
+  formatRupiah,
+  formatShortDateId,
+  getCurrentTimeWib,
+  getTodayWib,
+} from '@/lib/format';
+
+const StockStoreContext = createContext(null);
+
+export function StockStoreProvider({ children }) {
+  const { isAuthenticated, token } = useAuth();
+  const initialSeed = useMemo(() => buildInitialPreviewState(), []);
+
+  const [today] = useState(() => getTodayWib());
+  const [dataMode, setDataMode] = useState('preview'); // 'live' | 'preview'
+  const [items, setItems] = useState(OFFICIAL_CHICKEN_ITEMS);
+  const [settings, setSettings] = useState(initialSeed.settings);
+  const [stockInList, setStockInList] = useState(initialSeed.stockInList);
+  const [stockOutList, setStockOutList] = useState(initialSeed.stockOutList);
+  const [opnameList, setOpnameList] = useState(initialSeed.opnameList);
+  const [recommendationHistory, setRecommendationHistory] = useState(
+    initialSeed.recommendationHistory
+  );
+  const [reconciliation, setReconciliation] = useState(initialSeed.reconciliation);
+  const [horizonDays, setHorizonDays] = useState(1);
+  const [forecastMode, setForecastMode] = useState('forecast'); // 'forecast' | 'fallback_7d'
+
+  // Hidrasi data live dari core-api saat pengguna login menggunakan JWT asli
+  useEffect(() => {
+    let active = true;
+    const stored = getStoredToken();
+    if (!isAuthenticated || !stored || stored.startsWith('demo-session-')) {
+      setDataMode('preview');
+      return undefined;
+    }
+
+    async function hydrateLiveApi() {
+      try {
+        const [apiItems, balanceData] = await Promise.all([
+          stockApi.getItems(),
+          stockApi.getStockBalance(),
+        ]);
+
+        if (!active) return;
+        setDataMode('live');
+
+        if (Array.isArray(apiItems) && apiItems.length > 0) {
+          setItems(
+            apiItems.map((it) => {
+              const ref = OFFICIAL_CHICKEN_ITEMS.find((o) => o.id === it.id);
+              return {
+                id: it.id,
+                code: it.code,
+                name: it.name,
+                unit: it.unit || 'potong',
+                dsMinStock: ref?.dsMinStock ?? 15,
+              };
+            })
+          );
+        }
+
+        if (balanceData?.items && Array.isArray(balanceData.items)) {
+          const nextOpening = {};
+          balanceData.items.forEach((row) => {
+            nextOpening[row.item_id] = Number(row.opening_qty) || 0;
+          });
+          setSettings((prev) => ({
+            ...prev,
+            openingByItem: { ...prev.openingByItem, ...nextOpening },
+          }));
+        }
+      } catch {
+        if (active) {
+          setDataMode('preview');
+        }
+      }
+    }
+
+    hydrateLiveApi();
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, token]);
+
+  // Hitung sisa stok per potongan & total secara akurat (kumulatif sejak effectiveDate)
+  // serta pisahkan metrik khusus HARI INI (date === today)
+  const stockSummary = useMemo(() => {
+    const effective = settings.effectiveDate;
+
+    const itemBalances = items.map((item) => {
+      const openingQty = Number(settings.openingByItem[item.id] ?? 0);
+      const inQty = stockInList
+        .filter((tx) => tx.itemId === item.id && tx.entryDate >= effective)
+        .reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+      const outQty = stockOutList
+        .filter((tx) => tx.itemId === item.id && tx.usageDate >= effective)
+        .reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+
+      const balance = openingQty + inQty - outQty;
+      const minStock = Number(settings.thresholdsByItem[item.id] ?? item.dsMinStock ?? 15);
+      return {
+        itemId: item.id,
+        code: item.code,
+        name: item.name,
+        unit: item.unit,
+        openingQty,
+        inQty,
+        outQty,
+        balance,
+        minStock,
+        isBelowMin: balance < minStock,
+      };
+    });
+
+    const openingStock = itemBalances.reduce((sum, row) => sum + row.openingQty, 0);
+    const cumulativeIn = itemBalances.reduce((sum, row) => sum + row.inQty, 0);
+    const cumulativeOut = itemBalances.reduce((sum, row) => sum + row.outQty, 0);
+    const currentStock = openingStock + cumulativeIn - cumulativeOut;
+    const isBelowMin = currentStock < settings.minStock;
+    const lowStockItems = itemBalances.filter((row) => row.isBelowMin);
+
+    // Khusus KPI "Hari Ini" (strict date === today)
+    const todayIns = stockInList.filter((tx) => tx.entryDate === today);
+    const todayOuts = stockOutList.filter((tx) => tx.usageDate === today);
+
+    const todayIn = todayIns.reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+    const todayPurchaseValue = todayIns.reduce((sum, tx) => sum + Number(tx.totalPrice || 0), 0);
+    const todayOut = todayOuts.reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+    const todayShift1Out = todayOuts
+      .filter((tx) => tx.shift === 1)
+      .reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+    const todayShift2Out = todayOuts
+      .filter((tx) => tx.shift === 2)
+      .reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+
+    return {
+      itemBalances,
+      lowStockItems,
+      openingStock,
+      minStock: settings.minStock,
+      dsRecommendedMinStock: settings.dsRecommendedMinStock,
+      cumulativeIn,
+      cumulativeOut,
+      todayIn,
+      todayOut,
+      todayPurchaseValue,
+      todayShift1Out,
+      todayShift2Out,
+      currentStock,
+      isBelowMin,
+    };
+  }, [items, settings, stockInList, stockOutList, today]);
+
+  // Gabungan riwayat mutasi (masuk + keluar) urut waktu input DESC dengan sisa berjalan akurat
+  const movements = useMemo(() => {
+    const combined = [
+      ...stockInList.map((entry) => ({
+        id: entry.id,
+        type: 'in',
+        date: entry.entryDate,
+        time: entry.time,
+        itemId: entry.itemId,
+        itemName: entry.itemName,
+        quantity: entry.quantity,
+        description:
+          entry.source === 'scan_nota'
+            ? `${entry.itemName} • Scan Nota (${formatRupiah(entry.totalPrice)})`
+            : `${entry.itemName} • Manual (${formatRupiah(entry.totalPrice)})`,
+        createdAt: entry.createdAt,
+      })),
+      ...stockOutList.map((entry) => ({
+        id: entry.id,
+        type: 'out',
+        date: entry.usageDate,
+        time: entry.time,
+        itemId: entry.itemId,
+        itemName: entry.itemName,
+        quantity: entry.quantity,
+        description: `${entry.itemName} • ${entry.shiftLabel}`,
+        createdAt: entry.createdAt,
+      })),
+    ];
+
+    const asc = [...combined].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+    let runningTotal = stockSummary.openingStock;
+    const withBalance = asc.map((item) => {
+      if (item.date >= settings.effectiveDate) {
+        runningTotal =
+          item.type === 'in' ? runningTotal + item.quantity : runningTotal - item.quantity;
+        return { ...item, remainingAfter: runningTotal };
+      }
+      return { ...item, remainingAfter: null };
+    });
+
+    return withBalance.reverse();
+  }, [stockInList, stockOutList, stockSummary.openingStock, settings.effectiveDate]);
+
+  // Rumus resmi rekomendasi beli (W11): MAX(0, CEIL(SUM(prediksi) + safety_stock_total - sisa_stok_total))
+  const recommendation = useMemo(() => {
+    const seriesInfo = buildForecastSeries(today, horizonDays, forecastMode);
+    const predictedUsage = seriesInfo.predictedUsageSum;
+    const recommendedQty = Math.max(
+      0,
+      Math.ceil(predictedUsage + stockSummary.minStock - stockSummary.currentStock)
+    );
+
+    return {
+      source: forecastMode,
+      horizonDays,
+      targetDateLabel: seriesInfo.targetRangeLabel,
+      todayLabel: seriesInfo.todayLabel,
+      lastPredLabel: seriesInfo.lastPredLabel,
+      predictedUsage,
+      safetyStock: stockSummary.minStock,
+      currentStock: stockSummary.currentStock,
+      recommendedQty,
+      warning:
+        forecastMode === 'fallback_7d'
+          ? 'Layanan prediksi sedang tidak tersedia. Ditampilkan perkiraan cadangan rata-rata 7 hari buka terakhir.'
+          : null,
+      chartData: seriesInfo.points,
+    };
+  }, [today, horizonDays, forecastMode, stockSummary.currentStock, stockSummary.minStock]);
+
+  // Hitung ulang rekomendasi & simpan ke riwayat
+  const refreshRecommendation = useCallback(
+    async (requestedHorizon = horizonDays) => {
+      const clampedHorizon = Math.max(1, Math.min(7, Number(requestedHorizon) || 1));
+      setHorizonDays(clampedHorizon);
+
+      let nextMode = 'forecast';
+      let predictedUsage = null;
+      let recommendedQty = null;
+
+      try {
+        const res = await recommendationApi.getPurchaseRecommendation(clampedHorizon);
+        nextMode = res.source || 'forecast';
+        predictedUsage = Number(res.formula?.predicted_usage_sum ?? 0);
+        recommendedQty = Number(res.recommended_qty ?? 0);
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          nextMode = 'fallback_7d';
+        }
+        const seriesInfo = buildForecastSeries(today, clampedHorizon, nextMode);
+        predictedUsage = seriesInfo.predictedUsageSum;
+        recommendedQty = Math.max(
+          0,
+          Math.ceil(predictedUsage + stockSummary.minStock - stockSummary.currentStock)
+        );
+      }
+
+      setForecastMode(nextMode);
+      setRecommendationHistory((prev) => [
+        {
+          id: `rec-${Date.now()}`,
+          asOfDate: today,
+          horizonDays: clampedHorizon,
+          source: nextMode,
+          predictedUsage,
+          safetyStock: stockSummary.minStock,
+          currentStock: stockSummary.currentStock,
+          recommendedQty,
+        },
+        ...prev.slice(0, 9),
+      ]);
+
+      return { source: nextMode, recommendedQty };
+    },
+    [horizonDays, today, stockSummary.minStock, stockSummary.currentStock]
+  );
+
+  // Catat Stok Masuk
+  const addStockIn = useCallback(
+    async ({
+      entryDate,
+      itemId,
+      itemName,
+      quantity,
+      totalPrice,
+      supplierName,
+      note,
+      source,
+      aiLogId,
+    }) => {
+      const numericQty = Number(quantity);
+      const numericPrice = Number(totalPrice) || 0;
+      const resolvedItem =
+        items.find((i) => i.id === Number(itemId)) ||
+        items.find((i) => i.name === itemName) ||
+        items[0];
+
+      try {
+        await stockInApi.createStockIn({
+          entry_date: entryDate,
+          supplier_name: supplierName || undefined,
+          source: source || 'manual',
+          ai_log_id: source === 'scan_nota' ? aiLogId || null : null,
+          note: note || undefined,
+          items: [
+            {
+              item_id: resolvedItem.id,
+              quantity: numericQty,
+              total_price: numericPrice,
+            },
+          ],
+        });
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok masuk.'));
+        }
+      }
+
+      const nowTime = getCurrentTimeWib();
+      const newRecord = {
+        id: `si-${Date.now()}`,
+        entryDate,
+        time: nowTime,
+        source: source || 'manual',
+        itemId: resolvedItem.id,
+        itemName: resolvedItem.name,
+        quantity: numericQty,
+        totalPrice: numericPrice,
+        supplierName: supplierName || '',
+        note: note || (source === 'scan_nota' ? 'Scan Nota AI' : 'Input manual'),
+        createdAt: `${entryDate}T${nowTime.replace('.', ':')}:00+07:00`,
+      };
+
+      setStockInList((prev) => [newRecord, ...prev]);
+      return newRecord;
+    },
+    [items]
+  );
+
+  // Scan Nota Pembelian (Gemini AI melalui core-api -> ai-service)
+  const scanReceiptFile = useCallback(
+    async (file) => {
+      try {
+        const response = await receiptApi.scanReceipt(file);
+        const firstItem = response?.draft?.items?.[0];
+        const matched =
+          items.find((i) => i.id === firstItem?.item_id) ||
+          items.find((i) => i.name.toLowerCase() === String(firstItem?.name || '').toLowerCase()) ||
+          items[0];
+        return {
+          aiLogId: response.ai_log_id,
+          fileName: file.name,
+          receiptDate: response?.draft?.receipt_date || today,
+          itemId: matched.id,
+          itemName: matched.name,
+          quantity: firstItem?.quantity || 50,
+          totalPrice: firstItem?.total_price || 750000,
+          supplierName: response?.draft?.supplier_name || '',
+          ignoredCount: response?.draft?.ignored_items?.length || 0,
+        };
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          throw new Error(
+            extractApiErrorMessage(
+              err,
+              'Foto nota tidak terbaca. Silakan isi formulir stok masuk secara manual.'
+            )
+          );
+        }
+
+        // Simulasi ekstraksi draf nota saat ai-service/core-api belum aktif
+        await new Promise((resolve) => window.setTimeout(resolve, 650));
+        return {
+          aiLogId: null,
+          fileName: file.name,
+          receiptDate: today,
+          itemId: items[0].id,
+          itemName: items[0].name,
+          quantity: 40,
+          totalPrice: 600000,
+          supplierName: 'Pemasok Ayam Segar UNY',
+          ignoredCount: 1,
+        };
+      }
+    },
+    [items, today]
+  );
+
+  // Catat Stok Keluar (validasi ketat terhadap sisa stok potongan terkait)
+  const addStockOut = useCallback(
+    async ({ usageDate, shift, shiftLabel, itemId, quantity, note }) => {
+      const numericQty = Number(quantity);
+      const targetBalance =
+        stockSummary.itemBalances.find((row) => row.itemId === Number(itemId)) ||
+        stockSummary.itemBalances[0];
+
+      if (!targetBalance) {
+        throw new Error('Potongan ayam tidak ditemukan.');
+      }
+
+      if (numericQty > targetBalance.balance) {
+        throw new Error(
+          `Jumlah keluar melebihi sisa stok ${targetBalance.name} (${targetBalance.balance} potong).`
+        );
+      }
+
+      try {
+        await stockOutApi.createStockOut({
+          usage_date: usageDate,
+          shift: shift === 2 ? 2 : 1,
+          note: note || undefined,
+          items: [{ item_id: targetBalance.itemId, quantity: numericQty }],
+        });
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok keluar.'));
+        }
+      }
+
+      const nowTime = getCurrentTimeWib();
+      const remainingAfter = targetBalance.balance - numericQty;
+      const newRecord = {
+        id: `so-${Date.now()}`,
+        usageDate,
+        time: nowTime,
+        shift: shift === 2 ? 2 : 1,
+        shiftLabel,
+        itemId: targetBalance.itemId,
+        itemName: targetBalance.name,
+        quantity: numericQty,
+        remainingAfter,
+        note: note?.trim() || `${shiftLabel} — Dapur`,
+        createdAt: `${usageDate}T${nowTime.replace('.', ':')}:00+07:00`,
+      };
+
+      setStockOutList((prev) => [newRecord, ...prev]);
+      return newRecord;
+    },
+    [stockSummary.itemBalances]
+  );
+
+  // Simpan Stock Opname (snapshot tanpa mengubah stok sistem)
+  const addOpname = useCallback(
+    async ({ opnameDate, physicalStock, note }) => {
+      const numericPhysical = Number(physicalStock);
+      const systemStock = stockSummary.currentStock;
+      const difference = numericPhysical - systemStock;
+      const status = difference === 0 ? 'balance' : 'tidak_balance';
+
+      try {
+        await opnameApi.createOpname({
+          opname_date: opnameDate,
+          note: note || undefined,
+          items: stockSummary.itemBalances.map((row, idx) => ({
+            item_id: row.itemId,
+            physical_stock: idx === 0 ? Math.max(0, row.balance + difference) : row.balance,
+          })),
+        });
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan hasil stock opname.'));
+        }
+      }
+
+      const nowTime = getCurrentTimeWib();
+      const newRecord = {
+        id: `op-${Date.now()}`,
+        opnameDate,
+        time: nowTime,
+        itemName: 'Semua Potongan (Total)',
+        systemStock,
+        physicalStock: numericPhysical,
+        difference,
+        status,
+        note:
+          note?.trim() ||
+          (difference === 0
+            ? 'Sesuai catatan sistem'
+            : difference < 0
+              ? `${Math.abs(difference)} potong kurang dari sistem`
+              : `${difference} potong lebih dari sistem`),
+        createdAt: `${opnameDate}T${nowTime.replace('.', ':')}:00+07:00`,
+      };
+
+      setOpnameList((prev) => [newRecord, ...prev]);
+      return newRecord;
+    },
+    [stockSummary.currentStock, stockSummary.itemBalances]
+  );
+
+  // Simpan Pengaturan Stok Awal (perubahan selisih total atau per potongan) & Batas Stok Minimum
+  const updateStockSettings = useCallback(
+    async ({ openingStock, minStock }) => {
+      const parsedOpening = Number(openingStock);
+      const parsedMin = Number(minStock);
+
+      // Distribusikan target stok awal secara proporsional ke 6 potongan agar jumlah total tepat sama
+      const currentOpeningTotal = stockSummary.openingStock;
+      const nextOpeningByItem = { ...settings.openingByItem };
+      const delta = parsedOpening - currentOpeningTotal;
+
+      if (delta !== 0) {
+        const baseShare = Math.trunc(delta / items.length);
+        let remainder = delta - baseShare * items.length;
+        items.forEach((it) => {
+          const extra = remainder > 0 ? 1 : remainder < 0 ? -1 : 0;
+          if (remainder > 0) remainder -= 1;
+          else if (remainder < 0) remainder += 1;
+          nextOpeningByItem[it.id] = Math.max(
+            0,
+            Number(nextOpeningByItem[it.id] ?? 0) + baseShare + extra
+          );
+        });
+
+        // Koreksi bila clamp >= 0 menggeser total
+        const adjustedTotal = Object.values(nextOpeningByItem).reduce((s, v) => s + v, 0);
+        const diff = parsedOpening - adjustedTotal;
+        if (diff !== 0 && items[0]) {
+          nextOpeningByItem[items[0].id] = Math.max(0, nextOpeningByItem[items[0].id] + diff);
+        }
+      }
+
+      try {
+        await Promise.all([
+          stockApi.upsertStockOpening({
+            effective_date: settings.effectiveDate,
+            items: items.map((it) => ({
+              item_id: it.id,
+              quantity: Number(nextOpeningByItem[it.id] ?? 0),
+            })),
+          }),
+          thresholdApi.updateThreshold('total', parsedMin),
+        ]);
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          throw new Error(extractApiErrorMessage(err, 'Gagal memperbarui pengaturan stok.'));
+        }
+      }
+
+      setSettings((prev) => ({
+        ...prev,
+        openingByItem: nextOpeningByItem,
+        minStock: parsedMin,
+        thresholdSource: parsedMin === prev.dsRecommendedMinStock ? 'ds_default' : 'manual',
+      }));
+    },
+    [items, settings.effectiveDate, settings.openingByItem, stockSummary.openingStock]
+  );
+
+  const resetStockSettings = useCallback(async () => {
+    try {
+      await thresholdApi.resetThreshold('total');
+    } catch (err) {
+      if (!isBackendUnavailableError(err)) {
+        throw new Error(extractApiErrorMessage(err, 'Gagal mereset batas stok minimum.'));
+      }
+    }
+
+    setSettings((prev) => ({
+      ...prev,
+      openingByItem: initialSeed.settings.openingByItem,
+      minStock: DS_TOTAL_SAFETY_STOCK,
+      thresholdSource: 'ds_default',
+    }));
+  }, [initialSeed.settings.openingByItem]);
+
+  // Unggah & Proses File D'Retail (T2) — dukung pembacaan CSV lokal saat pratinjau
+  const processDretailComparison = useCallback(
+    async (file) => {
+      if (!file) {
+        throw new Error("Pilih file ekspor Sales by Item D'Retail terlebih dahulu.");
+      }
+
+      try {
+        await dretailApi.uploadDretailFile(file);
+      } catch (err) {
+        if (!isBackendUnavailableError(err)) {
+          throw new Error(extractApiErrorMessage(err, "Gagal memproses file D'Retail."));
+        }
+      }
+
+      let parsedSeries = null;
+      if (/\.csv$/i.test(file.name)) {
+        try {
+          const text = await file.text();
+          const lines = text
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean);
+          if (lines.length > 1) {
+            const byDate = new Map();
+            for (let i = 1; i < lines.length; i += 1) {
+              const cols = lines[i].split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+              const dateCandidate = cols[0];
+              const qtyCandidate = Number(cols[cols.length - 1]);
+              if (/^\d{4}-\d{2}-\d{2}$/.test(dateCandidate) && !Number.isNaN(qtyCandidate)) {
+                byDate.set(dateCandidate, (byDate.get(dateCandidate) || 0) + qtyCandidate);
+              }
+            }
+            if (byDate.size > 0) {
+              parsedSeries = Array.from(byDate.entries())
+                .sort(([a], [b]) => a.localeCompare(b))
+                .slice(-7)
+                .map(([iso, posQty]) => {
+                  const kitchenQty = stockOutList
+                    .filter((tx) => tx.usageDate === iso)
+                    .reduce((sum, tx) => sum + Number(tx.quantity || 0), 0);
+                  return {
+                    date: iso,
+                    shortDate: formatDayMonthId(iso),
+                    fullDate: formatShortDateId(iso),
+                    kitchen: kitchenQty || posQty,
+                    pos: posQty,
+                  };
+                });
+            }
+          }
+        } catch {
+          // Gunakan seri pembanding eksisting bila format kolom CSV khusus
+        }
+      }
+
+      await new Promise((resolve) => window.setTimeout(resolve, 400));
+
+      const ext = file.name.split('.').pop()?.toUpperCase() || 'XLSX';
+      setReconciliation((prev) => ({
+        isDemo: false,
+        file: {
+          name: file.name,
+          sizeLabel: formatFileSize(file.size),
+          typeLabel: ext === 'CSV' ? 'CSV' : 'XLSX',
+        },
+        series: parsedSeries || prev.series,
+      }));
+      return true;
+    },
+    [stockOutList]
+  );
+
+  const value = {
+    today,
+    dataMode,
+    items,
+    settings,
+    ...stockSummary,
+    stockInList,
+    stockOutList,
+    opnameList,
+    movements,
+    recommendation,
+    recommendationHistory,
+    reconciliation,
+    horizonDays,
+    setHorizonDays,
+    forecastMode,
+    setForecastMode,
+    refreshRecommendation,
+    addStockIn,
+    scanReceiptFile,
+    addStockOut,
+    addOpname,
+    updateStockSettings,
+    resetStockSettings,
+    processDretailComparison,
+  };
+
+  return <StockStoreContext.Provider value={value}>{children}</StockStoreContext.Provider>;
+}
+
+// eslint-disable-next-line react-refresh/only-export-components
+export function useStockStore() {
+  const ctx = useContext(StockStoreContext);
+  if (!ctx) {
+    throw new Error('useStockStore harus digunakan di dalam StockStoreProvider.');
+  }
+  return ctx;
+}

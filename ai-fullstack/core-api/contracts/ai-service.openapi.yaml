@@ -152,7 +152,8 @@ paths:
                           type: string
                         quantity:
                           type: number
-                          exclusiveMinimum: 0
+                          minimum: 0
+                          exclusiveMinimum: true
                         unit_price:
                           type: number
                           minimum: 0

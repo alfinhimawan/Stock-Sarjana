@@ -8,6 +8,7 @@ const createStockOutRoutes = require('./stock-out.routes');
 const createThresholdRoutes = require('./threshold.routes');
 const createOpnameRoutes = require('./opname.routes');
 const createRecommendationRoutes = require('./recommendation.routes');
+const createReceiptRoutes = require('./receipt.routes');
 
 function createApiRouter(options = {}) {
   const router = express.Router();
@@ -30,6 +31,13 @@ function createApiRouter(options = {}) {
     '/recommendations',
     createRecommendationRoutes({
       recommendationDeps: options.recommendationDeps,
+      aiRateLimit: options.aiRateLimit,
+    })
+  );
+  router.use(
+    '/receipts',
+    createReceiptRoutes({
+      receiptDeps: options.receiptDeps,
       aiRateLimit: options.aiRateLimit,
     })
   );

@@ -327,65 +327,74 @@ export function StockOpnamePage() {
         </CardHeader>
 
         <CardContent>
-          <ResponsiveTable ariaLabelledBy="opname-history-title" maxHeightClass="max-h-[340px]">
-            <TableHeader>
-              <tr>
-                <TableHead>Tanggal & Waktu</TableHead>
-                <TableHead>Stok Sistem</TableHead>
-                <TableHead>Stok Fisik</TableHead>
-                <TableHead>Selisih</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Catatan</TableHead>
-              </tr>
-            </TableHeader>
-            <TableBody>
-              {opnameList.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell
-                    dataLabel="Tanggal & Waktu"
-                    className="whitespace-nowrap font-semibold tabular-nums"
-                  >
-                    {formatSlashDateId(entry.opnameDate)} • {entry.time}
-                  </TableCell>
-                  <TableCell
-                    dataLabel="Stok Sistem"
-                    className="whitespace-nowrap font-semibold tabular-nums"
-                  >
-                    {entry.systemStock} potong
-                  </TableCell>
-                  <TableCell
-                    dataLabel="Stok Fisik"
-                    className="whitespace-nowrap font-semibold tabular-nums"
-                  >
-                    {entry.physicalStock} potong
-                  </TableCell>
-                  <TableCell
-                    dataLabel="Selisih"
-                    className={cn(
-                      'whitespace-nowrap font-semibold tabular-nums',
-                      entry.difference < 0
-                        ? 'text-[#DC2626]'
-                        : entry.difference > 0
-                          ? 'text-[#B45309]'
-                          : 'text-[#15803D]'
-                    )}
-                  >
-                    {formatSignedPotong(entry.difference)}
-                  </TableCell>
-                  <TableCell dataLabel="Status">
-                    {entry.status === 'balance' ? (
-                      <Badge variant="success">Balance</Badge>
-                    ) : (
-                      <Badge variant="danger">Tidak Balance</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell dataLabel="Catatan" className="text-[#52525B]">
-                    {entry.note}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ResponsiveTable>
+          {opnameList.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-black/[0.10] bg-[#FAF9F6] py-10 text-center">
+              <p className="text-sm font-semibold text-[#1D1D1F]">Belum ada catatan stock opname</p>
+              <p className="mt-1 text-xs text-[#6E6E73]">
+                Isi hasil hitung fisik ayam di atas lalu simpan untuk mencatat audit harian.
+              </p>
+            </div>
+          ) : (
+            <ResponsiveTable ariaLabelledBy="opname-history-title" maxHeightClass="max-h-[340px]">
+              <TableHeader>
+                <tr>
+                  <TableHead>Tanggal & Waktu</TableHead>
+                  <TableHead>Stok Sistem</TableHead>
+                  <TableHead>Stok Fisik</TableHead>
+                  <TableHead>Selisih</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Catatan</TableHead>
+                </tr>
+              </TableHeader>
+              <TableBody>
+                {opnameList.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell
+                      dataLabel="Tanggal & Waktu"
+                      className="whitespace-nowrap font-semibold tabular-nums"
+                    >
+                      {formatSlashDateId(entry.opnameDate)} • {entry.time}
+                    </TableCell>
+                    <TableCell
+                      dataLabel="Stok Sistem"
+                      className="whitespace-nowrap font-semibold tabular-nums"
+                    >
+                      {entry.systemStock} potong
+                    </TableCell>
+                    <TableCell
+                      dataLabel="Stok Fisik"
+                      className="whitespace-nowrap font-semibold tabular-nums"
+                    >
+                      {entry.physicalStock} potong
+                    </TableCell>
+                    <TableCell
+                      dataLabel="Selisih"
+                      className={cn(
+                        'whitespace-nowrap font-semibold tabular-nums',
+                        entry.difference < 0
+                          ? 'text-[#DC2626]'
+                          : entry.difference > 0
+                            ? 'text-[#B45309]'
+                            : 'text-[#15803D]'
+                      )}
+                    >
+                      {formatSignedPotong(entry.difference)}
+                    </TableCell>
+                    <TableCell dataLabel="Status">
+                      {entry.status === 'balance' ? (
+                        <Badge variant="success">Balance</Badge>
+                      ) : (
+                        <Badge variant="danger">Tidak Balance</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell dataLabel="Catatan" className="text-[#52525B]">
+                      {entry.note}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ResponsiveTable>
+          )}
         </CardContent>
       </Card>
     </div>

@@ -55,6 +55,22 @@ export function getCurrentTimeWib() {
 }
 
 /**
+ * Format timestamp ISO (mis. dari core-api `created_at`) ke jam WIB (HH.mm).
+ */
+export function formatTimeWib(isoTimestamp) {
+  if (!isoTimestamp) return '00.00';
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) return '00.00';
+  const formatter = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return formatter.format(parsed).replace(':', '.');
+}
+
+/**
  * Parse tanggal YYYY-MM-DD secara aman tanpa geser timezone.
  */
 function parseIsoDate(isoDate) {

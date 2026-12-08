@@ -9,7 +9,7 @@ export async function scanReceipt(file) {
 
   const response = await httpClient.post('/receipts/scan', formData, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    timeout: 25000,
+    timeout: 45000,
   });
   return response.data.data;
 }

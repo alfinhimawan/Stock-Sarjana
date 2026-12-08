@@ -36,7 +36,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { buildForecastSeries } from '@/lib/mock-data';
-import { formatShortDateId } from '@/lib/format';
+import { formatDayMonthId, formatShortDateId } from '@/lib/format';
 
 const HORIZON_OPTIONS = [
   { value: 1, label: 'Horizon 1 Hari (Default)' },
@@ -114,10 +114,32 @@ export function RecommendationPage() {
 
   const { execute: runRefresh, isLoading: isRefreshing } = useAsyncAction(refreshRecommendation);
 
-  const chartSeries = useMemo(
-    () => buildForecastSeries(today, horizonDays, forecastMode, historyDays),
-    [today, horizonDays, forecastMode, historyDays]
-  );
+  const chartSeries = useMemo(() => {
+    const base = buildForecastSeries(today, horizonDays, forecastMode, historyDays);
+    if (Array.isArray(recommendation.predictions) && recommendation.predictions.length > 0) {
+      const historyPoints = base.points.filter((point) => !point.isPrediction);
+      const livePredPoints = recommendation.predictions.map((point) => ({
+        isoDate: point.date,
+        date: formatDayMonthId(point.date),
+        fullDate: formatShortDateId(point.date),
+        actual: null,
+        predicted: Math.round(Number(point.predicted_usage) || 0),
+        isPrediction: true,
+      }));
+      const combined = [...historyPoints, ...livePredPoints];
+      return {
+        ...base,
+        points: combined,
+        lastPredLabel:
+          livePredPoints[livePredPoints.length - 1]?.date || base.lastPredLabel,
+        predictionCount: livePredPoints.length,
+      };
+    }
+    return {
+      ...base,
+      predictionCount: Math.max(3, horizonDays),
+    };
+  }, [today, horizonDays, forecastMode, historyDays, recommendation.predictions]);
 
   const predictionDateSet = useMemo(() => {
     return new Set(chartSeries.points.filter((p) => p.isPrediction).map((p) => p.date));
@@ -301,7 +323,7 @@ export function RecommendationPage() {
               </h2>
               <p className="mt-0.5 text-xs text-[#6E6E73]">
                 Histori {historyDays} hari terakhir dibandingkan dengan{' '}
-                {Math.max(3, horizonDays)} hari prediksi ke depan
+                {chartSeries.predictionCount} hari prediksi ke depan
               </p>
             </div>
 
@@ -350,7 +372,7 @@ export function RecommendationPage() {
                   fill="#FFF7ED"
                   fillOpacity={0.95}
                   label={{
-                    value: `${Math.max(3, horizonDays)} hari prediksi`,
+                    value: `${chartSeries.predictionCount} hari prediksi`,
                     position: 'insideTopLeft',
                     fill: '#C2410C',
                     fontSize: 11,
@@ -418,56 +440,67 @@ export function RecommendationPage() {
         </CardHeader>
 
         <CardContent>
-          <ResponsiveTable
-            ariaLabelledBy="recommendation-history-title"
-            maxHeightClass="max-h-[340px]"
-          >
-            <TableHeader>
-              <tr>
-                <TableHead>Tanggal Hitung</TableHead>
-                <TableHead>Horizon</TableHead>
-                <TableHead>Sumber</TableHead>
-                <TableHead>Prediksi</TableHead>
-                <TableHead>Safety Stock</TableHead>
-                <TableHead>Sisa Stok</TableHead>
-                <TableHead>Saran Beli</TableHead>
-              </tr>
-            </TableHeader>
-            <TableBody>
-              {recommendationHistory.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell dataLabel="Tanggal Hitung" className="font-semibold">
-                    {formatShortDateId(row.asOfDate)}
-                  </TableCell>
-                  <TableCell dataLabel="Horizon" className="tabular-nums">
-                    {row.horizonDays} hari
-                  </TableCell>
-                  <TableCell dataLabel="Sumber">
-                    {row.source === 'forecast' ? (
-                      <Badge variant="brand">Forecast AI</Badge>
-                    ) : (
-                      <Badge variant="warning">Fallback 7 Hari</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell dataLabel="Prediksi" className="tabular-nums">
-                    {row.predictedUsage} ptg
-                  </TableCell>
-                  <TableCell dataLabel="Safety Stock" className="tabular-nums">
-                    {row.safetyStock} ptg
-                  </TableCell>
-                  <TableCell dataLabel="Sisa Stok" className="tabular-nums">
-                    {row.currentStock} ptg
-                  </TableCell>
-                  <TableCell
-                    dataLabel="Saran Beli"
-                    className="whitespace-nowrap font-bold text-[#EA580C] tabular-nums"
-                  >
-                    {row.recommendedQty} potong
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ResponsiveTable>
+          {recommendationHistory.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-black/[0.10] bg-[#FAF9F6] py-10 text-center">
+              <p className="text-sm font-semibold text-[#1D1D1F]">
+                Belum ada riwayat rekomendasi pembelian
+              </p>
+              <p className="mt-1 text-xs text-[#6E6E73]">
+                Klik &ldquo;Hitung Ulang&rdquo; untuk menghasilkan dan menyimpan rekomendasi baru.
+              </p>
+            </div>
+          ) : (
+            <ResponsiveTable
+              ariaLabelledBy="recommendation-history-title"
+              maxHeightClass="max-h-[340px]"
+            >
+              <TableHeader>
+                <tr>
+                  <TableHead>Tanggal Hitung</TableHead>
+                  <TableHead>Horizon</TableHead>
+                  <TableHead>Sumber</TableHead>
+                  <TableHead>Prediksi</TableHead>
+                  <TableHead>Safety Stock</TableHead>
+                  <TableHead>Sisa Stok</TableHead>
+                  <TableHead>Saran Beli</TableHead>
+                </tr>
+              </TableHeader>
+              <TableBody>
+                {recommendationHistory.map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell dataLabel="Tanggal Hitung" className="font-semibold">
+                      {formatShortDateId(row.asOfDate)}
+                    </TableCell>
+                    <TableCell dataLabel="Horizon" className="tabular-nums">
+                      {row.horizonDays} hari
+                    </TableCell>
+                    <TableCell dataLabel="Sumber">
+                      {row.source === 'forecast' ? (
+                        <Badge variant="brand">Forecast AI</Badge>
+                      ) : (
+                        <Badge variant="warning">Fallback 7 Hari</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell dataLabel="Prediksi" className="tabular-nums">
+                      {row.predictedUsage} ptg
+                    </TableCell>
+                    <TableCell dataLabel="Safety Stock" className="tabular-nums">
+                      {row.safetyStock} ptg
+                    </TableCell>
+                    <TableCell dataLabel="Sisa Stok" className="tabular-nums">
+                      {row.currentStock} ptg
+                    </TableCell>
+                    <TableCell
+                      dataLabel="Saran Beli"
+                      className="whitespace-nowrap font-bold text-[#EA580C] tabular-nums"
+                    >
+                      {row.recommendedQty} potong
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ResponsiveTable>
+          )}
         </CardContent>
       </Card>
     </div>

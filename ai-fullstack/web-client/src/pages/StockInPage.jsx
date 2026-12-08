@@ -101,10 +101,12 @@ export function StockInPage() {
         setNoteOrSupplier(draft.supplierName);
       }
       setFieldErrors({});
+      const firstWarning = Array.isArray(draft.warnings) ? draft.warnings[0] : null;
       showToast({
-        title: 'Nota berhasil dipindai',
-        description: 'Periksa kembali draf formulir di samping sebelum menyimpan.',
-        variant: 'success',
+        title: firstWarning ? 'Nota dipindai dengan catatan' : 'Nota berhasil dipindai',
+        description:
+          firstWarning || 'Periksa kembali draf formulir di samping sebelum menyimpan.',
+        variant: firstWarning ? 'info' : 'success',
       });
     } catch (err) {
       setScanStatus('error');
@@ -497,51 +499,60 @@ export function StockInPage() {
         </CardHeader>
 
         <CardContent>
-          <ResponsiveTable ariaLabelledBy="stock-in-history-title" maxHeightClass="max-h-[360px]">
-            <TableHeader>
-              <tr>
-                <TableHead>Tanggal & Waktu</TableHead>
-                <TableHead>Metode</TableHead>
-                <TableHead>Potongan</TableHead>
-                <TableHead>Jumlah</TableHead>
-                <TableHead>Total Harga</TableHead>
-              </tr>
-            </TableHeader>
-            <TableBody>
-              {stockInList.map((entry) => (
-                <TableRow key={entry.id}>
-                  <TableCell
-                    dataLabel="Tanggal & Waktu"
-                    className="whitespace-nowrap font-semibold tabular-nums"
-                  >
-                    {formatSlashDateId(entry.entryDate)} • {entry.time}
-                  </TableCell>
-                  <TableCell dataLabel="Metode">
-                    {entry.source === 'scan_nota' ? (
-                      <Badge variant="brand">Scan Nota AI</Badge>
-                    ) : (
-                      <Badge variant="neutral">Manual</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell dataLabel="Potongan" className="whitespace-nowrap font-medium">
-                    {entry.itemName}
-                  </TableCell>
-                  <TableCell
-                    dataLabel="Jumlah"
-                    className="whitespace-nowrap font-semibold text-[#15803D] tabular-nums"
-                  >
-                    +{entry.quantity} potong
-                  </TableCell>
-                  <TableCell
-                    dataLabel="Total Harga"
-                    className="whitespace-nowrap font-semibold tabular-nums"
-                  >
-                    {formatRupiah(entry.totalPrice)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </ResponsiveTable>
+          {stockInList.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-black/[0.10] bg-[#FAF9F6] py-10 text-center">
+              <p className="text-sm font-semibold text-[#1D1D1F]">Belum ada catatan stok masuk</p>
+              <p className="mt-1 text-xs text-[#6E6E73]">
+                Catat pembelian ayam melalui scan nota AI atau formulir stok masuk di atas.
+              </p>
+            </div>
+          ) : (
+            <ResponsiveTable ariaLabelledBy="stock-in-history-title" maxHeightClass="max-h-[360px]">
+              <TableHeader>
+                <tr>
+                  <TableHead>Tanggal & Waktu</TableHead>
+                  <TableHead>Metode</TableHead>
+                  <TableHead>Potongan</TableHead>
+                  <TableHead>Jumlah</TableHead>
+                  <TableHead>Total Harga</TableHead>
+                </tr>
+              </TableHeader>
+              <TableBody>
+                {stockInList.map((entry) => (
+                  <TableRow key={entry.id}>
+                    <TableCell
+                      dataLabel="Tanggal & Waktu"
+                      className="whitespace-nowrap font-semibold tabular-nums"
+                    >
+                      {formatSlashDateId(entry.entryDate)} • {entry.time}
+                    </TableCell>
+                    <TableCell dataLabel="Metode">
+                      {entry.source === 'scan_nota' ? (
+                        <Badge variant="brand">Scan Nota AI</Badge>
+                      ) : (
+                        <Badge variant="neutral">Manual</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell dataLabel="Potongan" className="whitespace-nowrap font-medium">
+                      {entry.itemName}
+                    </TableCell>
+                    <TableCell
+                      dataLabel="Jumlah"
+                      className="whitespace-nowrap font-semibold text-[#15803D] tabular-nums"
+                    >
+                      +{entry.quantity} potong
+                    </TableCell>
+                    <TableCell
+                      dataLabel="Total Harga"
+                      className="whitespace-nowrap font-semibold tabular-nums"
+                    >
+                      {formatRupiah(entry.totalPrice)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </ResponsiveTable>
+          )}
         </CardContent>
       </Card>
     </div>

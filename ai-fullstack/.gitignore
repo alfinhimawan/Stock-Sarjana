@@ -1,0 +1,28 @@
+# ==============================================================================
+# ai-fullstack — Umbrella .gitignore (core-api & web-client)
+# ==============================================================================
+
+# Environment & rahasia (hanya .env.example yang di-commit)
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Dependensi, build, coverage, & cache Node.js / Vite / Vercel
+node_modules/
+dist/
+dist-ssr/
+build/
+coverage/
+.vite/
+.vercel/
+.eslintcache
+
+# File sementara, log, & OS
+uploads/
+tmp/
+logs/
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

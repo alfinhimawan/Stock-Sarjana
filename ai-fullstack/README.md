@@ -7,7 +7,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech/)
 
 > **Ruang Kerja AI Full-Stack:** _Payung layanan Backend (`core-api`) dan Frontend (`web-client`) StokSarjana_  
-> Proyek Capstone Tim **A26-CS281** — Program **Asah led by Dicoding**
+> Proyek Capstone Tim **A26-CS281** — Program **Asah led by Dicoding Supported by GoTo**
 
 ---
 
@@ -97,7 +97,3 @@ cd ai-fullstack/web-client && npm run lint && npm run build
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | **Alfin Himawan Santosa** | `fs015b6y0140` | AI Full-Stack Developer | Member |
 | 2 | **Naufal Akramziyad Putra Heryadi** | `fs015b6y1342` | AI Full-Stack Developer | Member |
-| 3 | **Afzaal Mawla Syamsher Ulhaq** | `ds015b6y0067` | Data Science Specialist | Member |
-| 4 | **Muhamad Anggara Ramadhan** | `ds318b6y1913` | Data Science Specialist | Member |
-| 5 | **Muhammad Alvito Devanova** | `ae015b6y1089` | Next-Gen AI Engineer | Leader |
-| 6 | **Glenferdinza Aghis Asyadda Rayndika Efian** | `ae015b6y0679` | Next-Gen AI Engineer | Member |

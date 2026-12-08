@@ -7,7 +7,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech/)
 
 > **Paket Data Science & Dasbor Analitik:** _Pengolahan Data, Kalibrasi, Safety Stock, Skema SQL, Laporan W1–W4, & Dasbor Streamlit (T3)_  
-> Proyek Capstone Tim **A26-CS281** — Program **Asah led by Dicoding**
+> Proyek Capstone Tim **A26-CS281** — Program **Asah led by Dicoding Supported by GoTo**
 
 ---
 
@@ -182,9 +182,5 @@ Jalankan kedua berkas SQL secara berurutan pada database Neon sebelum menjalanka
 
 | # | Nama | ID | Learning Path | Role |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | **Alfin Himawan Santosa** | `fs015b6y0140` | AI Full-Stack Developer | Member |
-| 2 | **Naufal Akramziyad Putra Heryadi** | `fs015b6y1342` | AI Full-Stack Developer | Member |
-| 3 | **Afzaal Mawla Syamsher Ulhaq** | `ds015b6y0067` | Data Science Specialist | Member |
-| 4 | **Muhamad Anggara Ramadhan** | `ds318b6y1913` | Data Science Specialist | Member |
-| 5 | **Muhammad Alvito Devanova** | `ae015b6y1089` | Next-Gen AI Engineer | Leader |
-| 6 | **Glenferdinza Aghis Asyadda Rayndika Efian** | `ae015b6y0679` | Next-Gen AI Engineer | Member |
+| 1 | **Afzaal Mawla Syamsher Ulhaq** | `ds015b6y0067` | Data Science Specialist | Member |
+| 2 | **Muhamad Anggara Ramadhan** | `ds318b6y1913` | Data Science Specialist | Member |

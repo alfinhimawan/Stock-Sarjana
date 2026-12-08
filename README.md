@@ -8,7 +8,7 @@
 [![Streamlit](https://img.shields.io/badge/Streamlit-Analytics-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
 
 > **Proyek Capstone Tim A26-CS281:** _StokSarjana — Pengendalian Stok dan Pembelian Bahan Baku Ayam Geprek Sarjana (AGS)_  
-> Program **Asah led by Dicoding**
+> Program **Asah led by Dicoding Supported by GoTo**
 
 ---
 
@@ -183,7 +183,7 @@ streamlit run data-science/dashboard/app.py
 
 ## 👨‍💻 Tim Developer
 
-Proyek ini dikembangkan oleh **Tim A26-CS281** pada program **Asah led by Dicoding**:
+Proyek ini dikembangkan oleh **Tim A26-CS281** pada program **Asah led by Dicoding Supported by GoTo**:
 
 | # | Nama | ID | Learning Path | Role |
 | :-: | :--- | :--- | :--- | :--- |

@@ -6,7 +6,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
 > **Layanan AI & Machine Learning:** _Forecasting Pemakaian Ayam (W5) & Scan Nota Multi-Provider (W6–W7)_  
-> Proyek Capstone Tim **A26-CS281** — Program **Asah led by Dicoding**
+> Proyek Capstone Tim **A26-CS281** — Program **Asah led by Dicoding Supported by GoTo**
 
 ---
 
@@ -179,9 +179,5 @@ pytest -v
 
 | # | Nama | ID | Learning Path | Role |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | **Alfin Himawan Santosa** | `fs015b6y0140` | AI Full-Stack Developer | Member |
-| 2 | **Naufal Akramziyad Putra Heryadi** | `fs015b6y1342` | AI Full-Stack Developer | Member |
-| 3 | **Afzaal Mawla Syamsher Ulhaq** | `ds015b6y0067` | Data Science Specialist | Member |
-| 4 | **Muhamad Anggara Ramadhan** | `ds318b6y1913` | Data Science Specialist | Member |
-| 5 | **Muhammad Alvito Devanova** | `ae015b6y1089` | Next-Gen AI Engineer | Leader |
-| 6 | **Glenferdinza Aghis Asyadda Rayndika Efian** | `ae015b6y0679` | Next-Gen AI Engineer | Member |
+| 1 | **Muhammad Alvito Devanova** | `ae015b6y1089` | Next-Gen AI Engineer | Leader |
+| 2 | **Glenferdinza Aghis Asyadda Rayndika Efian** | `ae015b6y0679` | Next-Gen AI Engineer | Member |

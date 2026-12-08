@@ -107,4 +107,22 @@ describe('P0 Scaffold — Health & 404 Error Handler', () => {
       },
     });
   });
+
+  test('GET /api/v1/openapi.yaml dan GET /api/v1/docs menyediakan dokumentasi Swagger publik', async () => {
+    const app = createApp({
+      healthDeps: {
+        checkDbHealth: jest.fn().mockResolvedValue({ status: 'ok' }),
+      },
+    });
+
+    const yamlRes = await request(app).get('/api/v1/openapi.yaml');
+    expect(yamlRes.status).toBe(200);
+    expect(yamlRes.headers['content-type']).toContain('text/yaml');
+    expect(yamlRes.text).toContain('openapi: 3.0.3');
+
+    const docsRes = await request(app).get('/api/v1/docs');
+    expect(docsRes.status).toBe(200);
+    expect(docsRes.headers['content-type']).toContain('text/html');
+    expect(docsRes.text).toContain('SwaggerUIBundle');
+  });
 });

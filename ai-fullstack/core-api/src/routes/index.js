@@ -1,5 +1,6 @@
 const express = require('express');
 const createHealthRoutes = require('./health.routes');
+const createDocsRoutes = require('./docs.routes');
 const createAuthRoutes = require('./auth.routes');
 const createItemRoutes = require('./item.routes');
 const createStockRoutes = require('./stock.routes');
@@ -14,6 +15,7 @@ function createApiRouter(options = {}) {
   const router = express.Router();
 
   router.use('/health', createHealthRoutes(options.healthDeps));
+  router.use('/', createDocsRoutes());
   router.use(
     '/auth',
     createAuthRoutes({

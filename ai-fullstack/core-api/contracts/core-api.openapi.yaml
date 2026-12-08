@@ -7,6 +7,8 @@ info:
     Seluruh endpoint selain GET /health dan POST /auth/login memerlukan header
     Authorization: Bearer <JWT>. Transaksi stok bersifat append-only pada MVP.
 servers:
+  - url: https://stock-sarjana-api.vercel.app/api/v1
+    description: Production (Vercel + Neon PostgreSQL)
   - url: http://localhost:3000/api/v1
     description: Local Express development
 security:

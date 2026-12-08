@@ -72,7 +72,8 @@ export function AnalyticsDashboardPage() {
   const { showToast } = useToast();
   const [rangeKey, setRangeKey] = useState('1m');
 
-  const streamlitUrl = import.meta.env.VITE_STREAMLIT_DASHBOARD_URL || '';
+  const streamlitUrl =
+    import.meta.env.VITE_STREAMLIT_DASHBOARD_URL || 'https://stoksarjana-analytics.streamlit.app';
   const isStreamlitConfigured = Boolean(streamlitUrl);
   const isLiveAnalytics = dataMode === 'live' && usageHistory.length > 0;
 

@@ -53,16 +53,15 @@ foto-nota/
 !data-science/reports/figures/*.webp
 !ai-fullstack/web-client/public/logo-ags.jpg
 
-# File mentah kasir D'Retail & Excel pembelian (izinkan hanya Checklist Tech Stack resmi)
+# File mentah kasir D'Retail & Excel pembelian
 *.xlsx
 *.xls
-!docs/\[Asah 2026\] Checklist Tech Stack.xlsx
 
-# PDF stok mentah / hasil scan nota (izinkan hanya panduan pengguna resmi W14)
+# PDF stok mentah / hasil scan nota
 *.pdf
-!docs/user-guide/*.pdf
 
-# 5. Catatan/aturan asisten AI & artefak perencanaan internal (tetap ada di lokal)
+# 5. Folder dokumentasi lokal, catatan asisten AI, & artefak internal (tetap ada di lokal)
+/docs/
 .antigravityrules
 ARTIFACT-1_Struktur-Folder-StokSarjana.md
 .gemini/

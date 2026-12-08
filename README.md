@@ -19,7 +19,6 @@ Aplikasi web pengendalian stok dan perencanaan pembelian bahan baku ayam untuk *
 | `ai-fullstack/web-client/` | Antarmuka web responsif (React + Vite + Tailwind + Recharts + Axios) | Naufal, Alfin |
 | `data-science/` | Dataset bersih, skema & seed SQL `ds_*`, parameter safety stock, notebook, laporan W1–W4, dasbor Streamlit | Anggara, Afzaal |
 | `ai-service/` | Layanan FastAPI untuk forecasting pemakaian ayam & ekstraksi nota pembelian (Gemini AI) | Alvito, Glenferdinza |
-| `docs/` | Dokumentasi arsitektur, batasan cakupan (*scope guard*), matriks ketertelusuran, & dokumen proyek | Seluruh tim |
 
 ## Panduan Menjalankan Lokal
 

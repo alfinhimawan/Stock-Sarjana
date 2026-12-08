@@ -2,6 +2,6 @@
 ## Ringkasan perubahan
 ## Cara menguji
 ## Checklist
-- [ ] Tidak ada fitur out-of-scope (lihat `docs/scope-guard.md`)
+- [ ] Tidak ada fitur di luar cakupan MVP StokSarjana
 - [ ] Test lulus
 - [ ] Kontrak `contracts/` diperbarui bila endpoint berubah

@@ -24,3 +24,10 @@ export async function upsertStockOpening(payload) {
   const response = await httpClient.put('/stock/opening', payload);
   return response.data.data;
 }
+
+export async function getUsageHistory(days = 400) {
+  const response = await httpClient.get('/stock/usage-history', {
+    params: { days },
+  });
+  return response.data.data;
+}

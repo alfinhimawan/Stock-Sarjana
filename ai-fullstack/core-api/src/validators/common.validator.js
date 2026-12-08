@@ -99,6 +99,17 @@ const movementsList = {
     }),
 };
 
+const usageHistoryQuery = {
+  query: Joi.object({
+    days: Joi.number().integer().min(1).max(730).messages({
+      'number.base': 'Parameter days harus berupa bilangan bulat.',
+      'number.integer': 'Parameter days harus berupa bilangan bulat.',
+      'number.min': 'Parameter days minimal 1.',
+      'number.max': 'Parameter days maksimal 730.',
+    }),
+  }),
+};
+
 module.exports = {
   createBusinessDateSchema,
   createFilterDateSchema,
@@ -107,4 +118,5 @@ module.exports = {
   uuidIdParams,
   paginationQueryFields,
   movementsList,
+  usageHistoryQuery,
 };

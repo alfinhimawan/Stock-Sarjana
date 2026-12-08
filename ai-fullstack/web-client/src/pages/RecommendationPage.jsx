@@ -36,6 +36,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { buildForecastSeries } from '@/lib/mock-data';
+import { buildLiveForecastChart } from '@/lib/analytics';
 import { formatDayMonthId, formatShortDateId } from '@/lib/format';
 
 const HORIZON_OPTIONS = [
@@ -100,6 +101,8 @@ function ForecastTooltip({ active, payload }) {
 export function RecommendationPage() {
   const {
     today,
+    dataMode,
+    usageHistory,
     recommendation,
     recommendationHistory,
     horizonDays,
@@ -116,6 +119,9 @@ export function RecommendationPage() {
 
   const chartSeries = useMemo(() => {
     const base = buildForecastSeries(today, horizonDays, forecastMode, historyDays);
+    if (dataMode === 'live' && usageHistory.length > 0) {
+      return buildLiveForecastChart(usageHistory, historyDays, recommendation.predictions, base);
+    }
     if (Array.isArray(recommendation.predictions) && recommendation.predictions.length > 0) {
       const historyPoints = base.points.filter((point) => !point.isPrediction);
       const livePredPoints = recommendation.predictions.map((point) => ({
@@ -139,7 +145,15 @@ export function RecommendationPage() {
       ...base,
       predictionCount: Math.max(3, horizonDays),
     };
-  }, [today, horizonDays, forecastMode, historyDays, recommendation.predictions]);
+  }, [
+    dataMode,
+    usageHistory,
+    today,
+    horizonDays,
+    forecastMode,
+    historyDays,
+    recommendation.predictions,
+  ]);
 
   const predictionDateSet = useMemo(() => {
     return new Set(chartSeries.points.filter((p) => p.isPrediction).map((p) => p.date));

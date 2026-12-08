@@ -47,6 +47,30 @@ async function findLastOpenDaysUsage({ beforeOrOnDate, limit = 7 }, client = nul
   return result.rows;
 }
 
+async function findRecentUnifiedUsage({ beforeOrOnDate, limit = 365 }, client = null) {
+  const result = await query(
+    `
+      SELECT
+        TO_CHAR(u.tanggal, 'YYYY-MM-DD') AS tanggal,
+        u.pemakaian_ayam::INTEGER AS pemakaian_ayam,
+        u.sumber,
+        ds.periode_akademik,
+        COALESCE(ds.is_kuliah_aktif, 0)::INTEGER AS is_kuliah_aktif,
+        COALESCE(ds.is_akhir_pekan, 0)::INTEGER AS is_akhir_pekan,
+        COALESCE(ds.is_libur_nasional_cuti, 0)::INTEGER AS is_libur_nasional_cuti,
+        COALESCE(ds.is_libur_semester, 0)::INTEGER AS is_libur_semester
+      FROM v_daily_usage_unified u
+      LEFT JOIN ds_pemakaian_ayam_harian ds ON ds.tanggal = u.tanggal
+      WHERE u.tanggal <= $1
+      ORDER BY u.tanggal DESC
+      LIMIT $2
+    `,
+    [beforeOrOnDate, limit],
+    client
+  );
+  return result.rows;
+}
+
 async function findSupplierPurchasesChickenOnly({ dateFrom, dateTo }, client = null) {
   const conditions = ['is_ayam = 1'];
   const params = [];
@@ -82,5 +106,6 @@ async function findSupplierPurchasesChickenOnly({ dateFrom, dateTo }, client = n
 module.exports = {
   findUnifiedUsageInRange,
   findLastOpenDaysUsage,
+  findRecentUnifiedUsage,
   findSupplierPurchasesChickenOnly,
 };

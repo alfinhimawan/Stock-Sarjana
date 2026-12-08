@@ -138,6 +138,19 @@ paths:
       responses:
         '200':
           description: Daftar pergerakan stok terpaginasi
+  /stock/usage-history:
+    get:
+      tags: [Stock]
+      summary: Riwayat pemakaian ayam harian gabungan (aplikasi + historis DS) untuk grafik analisis & prediksi
+      parameters:
+        - in: query
+          name: days
+          schema: { type: integer, minimum: 1, maximum: 730, default: 30 }
+      responses:
+        '200':
+          description: Daftar pemakaian harian urut kronologis ASC beserta metadata kalender akademik
+        '400':
+          description: VALIDATION_ERROR
   /stock-in:
     post:
       tags: [Stock In]

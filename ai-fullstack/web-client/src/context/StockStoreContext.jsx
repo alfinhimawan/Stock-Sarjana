@@ -174,6 +174,7 @@ export function StockStoreProvider({ children }) {
   const [forecastMode, setForecastMode] = useState('forecast'); // 'forecast' | 'fallback_7d'
   const [liveRecommendation, setLiveRecommendation] = useState(null);
   const [serverBalance, setServerBalance] = useState(null);
+  const [rawUsageHistory, setRawUsageHistory] = useState([]);
   const [isHydrating, setIsHydrating] = useState(false);
 
   const syncLiveBalance = useCallback(async () => {
@@ -200,6 +201,7 @@ export function StockStoreProvider({ children }) {
       setRecommendationHistory(initialSeed.recommendationHistory);
       setLiveRecommendation(null);
       setServerBalance(null);
+      setRawUsageHistory([]);
       setIsHydrating(false);
       return undefined;
     }
@@ -216,6 +218,7 @@ export function StockStoreProvider({ children }) {
           opnameRes,
           recListRes,
           latestRec,
+          usageHistoryRes,
         ] = await Promise.all([
           stockApi.getItems(),
           stockApi.getStockBalance(),
@@ -225,6 +228,7 @@ export function StockStoreProvider({ children }) {
           opnameApi.listOpname({ limit: 20 }).catch(() => ({ data: [] })),
           recommendationApi.listRecommendations({ limit: 20 }).catch(() => ({ data: [] })),
           recommendationApi.getPurchaseRecommendation(1).catch(() => null),
+          stockApi.getUsageHistory(400).catch(() => null),
         ]);
 
         if (!active) return;
@@ -318,7 +322,12 @@ export function StockStoreProvider({ children }) {
           opnameBatches.map((batch, idx) => mapOpnameBatchToEntry(batch, opnameDetails[idx]))
         );
 
-        // 5) Rekomendasi beli aktif & riwayat rekomendasi
+        // 5) Riwayat pemakaian harian gabungan (v_daily_usage_unified)
+        setRawUsageHistory(
+          Array.isArray(usageHistoryRes?.items) ? usageHistoryRes.items : []
+        );
+
+        // 6) Rekomendasi beli aktif & riwayat rekomendasi
         const recHistoryRows = Array.isArray(recListRes?.data)
           ? recListRes.data.map(mapRecommendationRow)
           : [];
@@ -352,6 +361,7 @@ export function StockStoreProvider({ children }) {
           setDataMode('preview');
           setLiveRecommendation(null);
           setServerBalance(null);
+          setRawUsageHistory([]);
         }
       } finally {
         if (active) {
@@ -1031,11 +1041,47 @@ export function StockStoreProvider({ children }) {
     [stockOutList]
   );
 
+  // Gabungkan riwayat pemakaian dari DB dengan transaksi stok keluar terbaru di sesi aktif
+  const usageHistory = useMemo(() => {
+    if (dataMode !== 'live') return [];
+    const byDate = new Map(rawUsageHistory.map((row) => [row.date, { ...row }]));
+
+    const appOutByDate = new Map();
+    stockOutList.forEach((tx) => {
+      if (!tx.usageDate) return;
+      appOutByDate.set(
+        tx.usageDate,
+        (appOutByDate.get(tx.usageDate) || 0) + (Number(tx.quantity) || 0)
+      );
+    });
+
+    appOutByDate.forEach((totalQty, dateStr) => {
+      const existing = byDate.get(dateStr);
+      if (existing) {
+        byDate.set(dateStr, { ...existing, usage: totalQty, source: 'app' });
+      } else {
+        byDate.set(dateStr, {
+          date: dateStr,
+          usage: totalQty,
+          source: 'app',
+          academic_period: null,
+          is_academic_active: false,
+          is_weekend: false,
+          is_holiday: false,
+          is_semester_break: false,
+        });
+      }
+    });
+
+    return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+  }, [dataMode, rawUsageHistory, stockOutList]);
+
   const value = {
     today,
     dataMode,
     isHydrating,
     items,
+    usageHistory,
     settings,
     ...stockSummary,
     stockInList,

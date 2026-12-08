@@ -26,6 +26,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { TimeframeTabs } from '@/components/ui/timeframe-tabs';
 import { buildAnalyticsTimeframe } from '@/lib/mock-data';
+import { buildLiveAnalyticsTimeframe } from '@/lib/analytics';
 import { cn } from '@/lib/utils';
 
 const ANALYTICS_TIMEFRAMES = [
@@ -67,17 +68,21 @@ function PeakLabel({ x, y, value, index, peakIndex }) {
 }
 
 export function AnalyticsDashboardPage() {
-  const { today, minStock } = useStockStore();
+  const { today, dataMode, usageHistory, minStock } = useStockStore();
   const { showToast } = useToast();
   const [rangeKey, setRangeKey] = useState('1m');
 
   const streamlitUrl = import.meta.env.VITE_STREAMLIT_DASHBOARD_URL || '';
   const isStreamlitConfigured = Boolean(streamlitUrl);
+  const isLiveAnalytics = dataMode === 'live' && usageHistory.length > 0;
 
-  const analytics = useMemo(
-    () => buildAnalyticsTimeframe(today, rangeKey),
-    [today, rangeKey]
-  );
+  const analytics = useMemo(() => {
+    if (isLiveAnalytics) {
+      const liveResult = buildLiveAnalyticsTimeframe(usageHistory, rangeKey);
+      if (liveResult) return liveResult;
+    }
+    return buildAnalyticsTimeframe(today, rangeKey);
+  }, [isLiveAnalytics, usageHistory, today, rangeKey]);
 
   const periodBands = useMemo(() => {
     if (!analytics.showPeriodBands || analytics.series.length === 0) return [];
@@ -148,6 +153,11 @@ export function AnalyticsDashboardPage() {
             <span className="inline-flex items-center gap-2 self-start rounded-full bg-[#16A34A]/[0.11] px-3.5 py-1.5 text-xs font-semibold text-[#15803D] sm:self-auto">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#16A34A]" />
               <span>Terhubung ke Streamlit</span>
+            </span>
+          ) : isLiveAnalytics ? (
+            <span className="inline-flex items-center gap-2 self-start rounded-full bg-[#16A34A]/[0.11] px-3.5 py-1.5 text-xs font-semibold text-[#15803D] sm:self-auto">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#16A34A]" />
+              <span>Data Historis Live (core-api)</span>
             </span>
           ) : (
             <span className="inline-flex items-center gap-2 self-start rounded-full bg-[#F2F1EC] px-3.5 py-1.5 text-xs font-semibold text-[#52525B] sm:self-auto">

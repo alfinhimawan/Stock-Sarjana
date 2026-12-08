@@ -1,6 +1,6 @@
 const { FORECAST_HISTORY_DAYS, FALLBACK_OPEN_DAYS } = require('../config/constants');
 const defaultDsUsageRepository = require('../repositories/ds-usage.repository');
-const { addDays } = require('../utils/date.util');
+const { addDays, todayWib } = require('../utils/date.util');
 const {
   buildHistory30d,
   calculateFallbackAvg7d,
@@ -8,6 +8,7 @@ const {
 
 function createUsageHistoryService(deps = {}) {
   const dsUsageRepository = deps.dsUsageRepository || defaultDsUsageRepository;
+  const getToday = deps.getToday || todayWib;
 
   async function getHistory30d(asOfDate, client = null) {
     const startDate = addDays(asOfDate, -FORECAST_HISTORY_DAYS);
@@ -34,9 +35,37 @@ function createUsageHistoryService(deps = {}) {
     };
   }
 
+  async function getRecentUsageHistory({ days = FORECAST_HISTORY_DAYS, asOfDate } = {}, client = null) {
+    const clampedDays = Math.max(1, Math.min(730, Number(days) || FORECAST_HISTORY_DAYS));
+    const targetDate = asOfDate || getToday();
+
+    const rowsDesc = await dsUsageRepository.findRecentUnifiedUsage(
+      { beforeOrOnDate: targetDate, limit: clampedDays },
+      client
+    );
+
+    const items = [...rowsDesc].reverse().map((row) => ({
+      date: row.tanggal,
+      usage: Number(row.pemakaian_ayam) || 0,
+      source: row.sumber || 'data_science',
+      academic_period: row.periode_akademik || null,
+      is_academic_active: Boolean(row.is_kuliah_aktif),
+      is_weekend: Boolean(row.is_akhir_pekan),
+      is_holiday: Boolean(row.is_libur_nasional_cuti),
+      is_semester_break: Boolean(row.is_libur_semester),
+    }));
+
+    return {
+      as_of_date: targetDate,
+      days_requested: clampedDays,
+      items,
+    };
+  }
+
   return {
     getHistory30d,
     getFallbackAverage7d,
+    getRecentUsageHistory,
   };
 }
 

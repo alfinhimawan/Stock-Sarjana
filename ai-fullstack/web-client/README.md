@@ -82,12 +82,12 @@ ai-fullstack/web-client/
 │   │   └── dretail.api.js            # Kontrak antarmuka modul T2
 │   ├── components/
 │   │   ├── feedback/                 # ToastProvider, LoadingState, ErrorState
-│   │   ├── layout/                   # AppShell, Sidebar, MobileNav, PageHeader
-│   │   └── ui/                       # Komponen UI (Button, Card, Badge, Input, Select, Table, Tabs)
+│   │   ├── layout/                   # AppLayout, SidebarContent, MobileNavDrawer, PageHeader
+│   │   └── ui/                       # Alert, Badge, BrandLogo, Button, Card, Input, Select, Table, TimeframeTabs
 │   ├── context/
 │   │   ├── AuthContext.jsx           # Manajemen sesi JWT & profil koordinator
 │   │   └── StockStoreContext.jsx     # Hidrasi data live core-api, sinkronisasi saldo & mutasi
-│   ├── hooks/                        # Custom React hooks (useAsyncAction, dll.)
+│   ├── hooks/                        # useAsyncAction.js
 │   ├── lib/
 │   │   ├── analytics.js              # Agregasi grafik live dari GET /stock/usage-history
 │   │   ├── format.js                 # Formatter tanggal/waktu WIB, Rupiah, angka Indonesia

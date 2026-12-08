@@ -227,11 +227,12 @@ cp .env.example .env
 | :------- | :--------- |
 | `NODE_ENV`, `PORT` | Lingkungan (`development`/`production`) dan port lokal (default `3000`) |
 | `DATABASE_URL` | Connection string PostgreSQL (`postgresql://...?sslmode=require`) |
+| `DATABASE_URL_TEST` *(opsional)* | Connection string PostgreSQL terpisah untuk pengujian database |
 | `JWT_SECRET`, `JWT_EXPIRES_IN` | Secret penandatanganan JWT (minimal 16 karakter, disarankan 64 hex) & durasi (default `8h`) |
 | `CORS_ORIGINS` | Daftar origin frontend yang diizinkan, dipisah koma (contoh: `https://stock-sarjana.vercel.app,http://localhost:5173`) |
 | `AI_SERVICE_MODE` | `mock` (tanpa FastAPI aktif) atau `live` (terhubung ke `ai-service`) |
 | `AI_SERVICE_URL`, `AI_SERVICE_API_KEY` | URL & kunci shared secret menuju `ai-service` saat `AI_SERVICE_MODE=live` |
-| `AI_PREDICT_TIMEOUT_MS`, `AI_SCAN_TIMEOUT_MS` | Batas waktu permintaan prediksi (`10000` ms) dan scan nota (`20000` ms) |
+| `AI_PREDICT_TIMEOUT_MS`, `AI_SCAN_TIMEOUT_MS` | Batas waktu permintaan prediksi (`8000` ms) dan scan nota (`20000` ms) |
 
 > [!WARNING]
 > Jangan pernah menyimpan `GEMINI_API_KEY` di `core-api` dan jangan pernah meng-commit berkas `.env`.

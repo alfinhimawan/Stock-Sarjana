@@ -19,6 +19,7 @@
     "db:migrate:down": "node-pg-migrate down -m db/migrations -t pgmigrations --envPath .env --ignore-pattern '^\\.'",
     "db:load-ds": "node scripts/load-ds-data.js",
     "db:seed": "node scripts/seed.js",
+    "db:seed-demo": "node scripts/seed-demo-data.js",
     "db:create-coordinator": "node scripts/create-coordinator.js",
     "db:purge-demo": "node scripts/purge-demo-data.js"
   },

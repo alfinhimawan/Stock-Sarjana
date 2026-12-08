@@ -1,0 +1,416 @@
+openapi: 3.0.3
+info:
+  title: StokSarjana Core API
+  version: 1.0.0
+  description: >-
+    REST API StokSarjana (Tim A26-CS281, Ayam Geprek Sarjana Kopma UNY).
+    Seluruh endpoint selain GET /health dan POST /auth/login memerlukan header
+    Authorization: Bearer <JWT>. Transaksi stok bersifat append-only pada MVP.
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local Express development
+security:
+  - BearerAuth: []
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Cek status API, database Neon, dan ai-service (publik)
+      security: []
+      responses:
+        '200':
+          description: Status kesehatan layanan (kegagalan AI tidak menjatuhkan HTTP 200)
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login koordinator (publik, dibatasi rate limit)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  example: koordinator
+                password:
+                  type: string
+                  example: RahasiaKoordinator123
+      responses:
+        '200':
+          description: Login berhasil, mengembalikan JWT & profil koordinator
+        '400':
+          description: VALIDATION_ERROR
+        '401':
+          description: INVALID_CREDENTIALS
+        '429':
+          description: TOO_MANY_REQUESTS
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Profil koordinator dari token JWT aktif
+      responses:
+        '200':
+          description: Profil pengguna aktif
+        '401':
+          description: UNAUTHENTICATED / TOKEN_EXPIRED
+  /items:
+    get:
+      tags: [Items]
+      summary: Daftar 6 potongan ayam resmi urut sort_order
+      responses:
+        '200':
+          description: Daftar 6 potongan ayam
+  /stock/opening:
+    get:
+      tags: [Stock]
+      summary: Lihat stok awal tersimpan per potongan
+      responses:
+        '200':
+          description: Daftar stok awal
+    put:
+      tags: [Stock]
+      summary: Set/upsert stok awal per potongan ayam
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [effective_date, items]
+              properties:
+                effective_date:
+                  type: string
+                  format: date
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item_id, quantity]
+                    properties:
+                      item_id:
+                        type: integer
+                        minimum: 1
+                      quantity:
+                        type: integer
+                        minimum: 0
+      responses:
+        '200':
+          description: Stok awal tersimpan
+        '400':
+          description: VALIDATION_ERROR
+  /stock/balance:
+    get:
+      tags: [Stock]
+      summary: Saldo stok terkini per potongan & total beserta peringatan stok minimum
+      responses:
+        '200':
+          description: Saldo per 6 potongan, total agregat, dan alerts[]
+  /stock/movements:
+    get:
+      tags: [Stock]
+      summary: Riwayat gabungan stok masuk dan stok keluar urut waktu input
+      parameters:
+        - in: query
+          name: date_from
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          schema: { type: string, format: date }
+        - in: query
+          name: item_id
+          schema: { type: integer, minimum: 1 }
+        - in: query
+          name: type
+          schema: { type: string, enum: [in, out] }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Daftar pergerakan stok terpaginasi
+  /stock-in:
+    post:
+      tags: [Stock In]
+      summary: Catat transaksi stok masuk (manual atau hasil konfirmasi scan_nota)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entry_date, items]
+              properties:
+                entry_date:
+                  type: string
+                  format: date
+                supplier_name:
+                  type: string
+                  nullable: true
+                source:
+                  type: string
+                  enum: [manual, scan_nota]
+                  default: manual
+                ai_log_id:
+                  type: string
+                  format: uuid
+                  nullable: true
+                note:
+                  type: string
+                  nullable: true
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item_id, quantity]
+                    properties:
+                      item_id: { type: integer, minimum: 1 }
+                      quantity: { type: integer, minimum: 1 }
+                      total_price: { type: number, minimum: 0, default: 0 }
+      responses:
+        '201':
+          description: Stok masuk tersimpan
+        '400':
+          description: VALIDATION_ERROR
+    get:
+      tags: [Stock In]
+      summary: Riwayat transaksi stok masuk (filter & paginasi)
+      responses:
+        '200':
+          description: Daftar transaksi stok masuk
+  /stock-in/summary:
+    get:
+      tags: [Stock In]
+      summary: Ringkasan total potong & nilai pembelian per hari/minggu/bulan (tanpa HPP/omzet)
+      parameters:
+        - in: query
+          name: date_from
+          schema: { type: string, format: date }
+        - in: query
+          name: date_to
+          schema: { type: string, format: date }
+        - in: query
+          name: group_by
+          schema: { type: string, enum: [day, week, month], default: day }
+      responses:
+        '200':
+          description: Ringkasan jumlah & nilai pembelian
+  /stock-in/{id}:
+    get:
+      tags: [Stock In]
+      summary: Detail satu transaksi stok masuk
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Detail transaksi stok masuk
+        '404':
+          description: NOT_FOUND
+  /stock-out:
+    post:
+      tags: [Stock Out]
+      summary: Catat pemakaian stok keluar per shift (terkunci transaksi FOR UPDATE anti-negatif)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usage_date, shift, items]
+              properties:
+                usage_date: { type: string, format: date }
+                shift: { type: integer, enum: [1, 2] }
+                note: { type: string, nullable: true }
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item_id, quantity]
+                    properties:
+                      item_id: { type: integer, minimum: 1 }
+                      quantity: { type: integer, minimum: 1 }
+      responses:
+        '201':
+          description: Stok keluar tersimpan
+        '400':
+          description: VALIDATION_ERROR atau INSUFFICIENT_STOCK (memuat sisa terkini)
+    get:
+      tags: [Stock Out]
+      summary: Riwayat transaksi stok keluar
+      responses:
+        '200':
+          description: Daftar transaksi stok keluar
+  /stock-out/{id}:
+    get:
+      tags: [Stock Out]
+      summary: Detail satu transaksi stok keluar
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Detail transaksi stok keluar
+        '404':
+          description: NOT_FOUND
+  /thresholds:
+    get:
+      tags: [Thresholds]
+      summary: Daftar ambang stok minimum (total + 6 potongan, default DS & override manual)
+      responses:
+        '200':
+          description: Daftar ambang batas
+  /thresholds/{key}:
+    patch:
+      tags: [Thresholds]
+      summary: Ubah ambang stok minimum (key = total atau item_id 1..6)
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema: { type: string, example: '1' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [min_stock]
+              properties:
+                min_stock: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Ambang diperbarui (source = manual)
+        '400':
+          description: VALIDATION_ERROR
+        '404':
+          description: NOT_FOUND
+  /thresholds/{key}/reset:
+    post:
+      tags: [Thresholds]
+      summary: Kembalikan ambang stok minimum ke nilai default Data Science
+      parameters:
+        - in: path
+          name: key
+          required: true
+          schema: { type: string, example: 'total' }
+      responses:
+        '200':
+          description: Ambang dikembalikan ke ds_default_value
+        '404':
+          description: NOT_FOUND
+  /opname:
+    post:
+      tags: [Opname]
+      summary: Catat stock opname fisik vs sistem (tidak mengubah stok sistem)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [opname_date, items]
+              properties:
+                opname_date: { type: string, format: date }
+                note: { type: string, nullable: true }
+                items:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [item_id, physical_stock]
+                    properties:
+                      item_id: { type: integer, minimum: 1 }
+                      physical_stock: { type: integer, minimum: 0 }
+      responses:
+        '201':
+          description: Hasil opname (system_stock, physical_stock, difference, status)
+        '400':
+          description: VALIDATION_ERROR
+    get:
+      tags: [Opname]
+      summary: Riwayat batch stock opname
+      responses:
+        '200':
+          description: Daftar batch opname terpaginasi
+  /opname/{batchId}:
+    get:
+      tags: [Opname]
+      summary: Detail rincian satu batch stock opname
+      parameters:
+        - in: path
+          name: batchId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Detail batch opname
+        '404':
+          description: NOT_FOUND
+  /recommendations/purchase:
+    get:
+      tags: [Recommendations]
+      summary: Hitung rekomendasi pembelian ayam (forecast AI atau fallback 7 hari buka)
+      parameters:
+        - in: query
+          name: horizon_days
+          schema: { type: integer, minimum: 1, maximum: 7, default: 1 }
+      responses:
+        '200':
+          description: Rekomendasi pembelian (tetap 200 dengan warning saat fallback_7d)
+        '400':
+          description: VALIDATION_ERROR
+  /recommendations:
+    get:
+      tags: [Recommendations]
+      summary: Riwayat rekomendasi pembelian tersimpan
+      responses:
+        '200':
+          description: Riwayat rekomendasi terpaginasi
+  /receipts/scan:
+    post:
+      tags: [Receipts]
+      summary: Pindai foto nota pembelian via ai-service (mengembalikan draf, belum menyimpan stok)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Draf stok masuk hasil ekstraksi AI + ai_log_id
+        '400':
+          description: VALIDATION_ERROR / FILE_TOO_LARGE / UNSUPPORTED_FILE_TYPE
+        '422':
+          description: RECEIPT_UNREADABLE (arahkan ke isi manual)
+        '429':
+          description: AI_QUOTA_EXCEEDED
+        '503':
+          description: AI_SERVICE_UNAVAILABLE
+        '504':
+          description: AI_SERVICE_TIMEOUT
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

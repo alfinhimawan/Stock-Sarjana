@@ -119,10 +119,10 @@ ai-fullstack/web-client/
 
 ## 💻 Teknologi yang Digunakan
 
-- **Core UI:** React 18, Vite 6, React Router DOM v6
-- **Styling & Ikon:** Tailwind CSS 3.4, `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`
-- **Visualisasi & HTTP:** Recharts, Axios
-- **Kualitas Kode:** ESLint 9 (`eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`), Prettier
+- **Core UI & Routing:** React 18 (`react`, `react-dom`), React Router DOM 6 (`react-router-dom`), Vite 6 (`vite`, `@vitejs/plugin-react`)
+- **Styling & Ikon:** Tailwind CSS 3.4 (`tailwindcss`, `postcss`, `autoprefixer`), `class-variance-authority`, `clsx`, `tailwind-merge`, `lucide-react`
+- **Visualisasi & HTTP Client:** Recharts 2 (`recharts`), Axios (`axios`)
+- **Kualitas Kode & Deploy:** ESLint 9 (`@eslint/js`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`), Prettier 3, Vercel
 
 ---
 

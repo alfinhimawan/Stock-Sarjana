@@ -196,11 +196,13 @@ ai-fullstack/core-api/
 
 ## 💻 Teknologi yang Digunakan
 
-- **Runtime & Framework:** Node.js 22 LTS (CommonJS), Express.js
-- **Database & Migration:** PostgreSQL (Neon), `pg`, `node-pg-migrate`
-- **Validasi & Keamanan:** Joi, `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit`
-- **Upload & Integrasi HTTP:** `multer` v2 (`memoryStorage`), `axios`
-- **Dokumentasi & Pengujian:** OpenAPI 3.0.3 + Swagger UI, Jest, Supertest, ESLint 9, Prettier
+- **Runtime & Framework:** Node.js 22 LTS (CommonJS), Express.js 4 (`express`)
+- **Database & Migration:** PostgreSQL Serverless (Neon), `pg`, `node-pg-migrate`
+- **Validasi & Keamanan:** Joi (`joi`), `jsonwebtoken`, `bcryptjs`, `helmet`, `cors`, `express-rate-limit`
+- **Upload, Integrasi HTTP, & Konfigurasi:** `multer` 2 (`memoryStorage`), `axios`, `dotenv`
+- **Logging:** `pino` dan `pino-http`
+- **Dokumentasi API:** OpenAPI 3.0.3 (`/api/v1/openapi.yaml`) + Swagger UI (`/api/v1/docs`)
+- **Pengujian & Tooling:** Jest 29, Supertest 7, ESLint 9 (`@eslint/js`, `globals`), Prettier 3, Vercel Serverless Functions
 
 ---
 

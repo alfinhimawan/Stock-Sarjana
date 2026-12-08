@@ -1,14 +1,18 @@
-const fs = require('fs');
-const path = require('path');
 const { ERROR_CODES } = require('../config/constants');
 const AppError = require('../utils/app-error');
 const { addDays, isSunday } = require('../utils/date.util');
 
-const MOCKS_DIR = path.resolve(__dirname, '../../contracts/mocks');
+// Static require agar bundler serverless (Vercel) selalu menyertakan file mock JSON
+const MOCK_PAYLOADS = Object.freeze({
+  'ai-predict.success.json': require('../../contracts/mocks/ai-predict.success.json'),
+  'ai-predict.timeout.json': require('../../contracts/mocks/ai-predict.timeout.json'),
+  'ai-scan-receipt.success.json': require('../../contracts/mocks/ai-scan-receipt.success.json'),
+  'ai-scan-receipt.unreadable.json': require('../../contracts/mocks/ai-scan-receipt.unreadable.json'),
+  'ai-scan-receipt.quota.json': require('../../contracts/mocks/ai-scan-receipt.quota.json'),
+});
 
 function readMockJson(filename) {
-  const filePath = path.join(MOCKS_DIR, filename);
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  return structuredClone(MOCK_PAYLOADS[filename]);
 }
 
 function createMockAiClient(options = {}) {

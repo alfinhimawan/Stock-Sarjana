@@ -367,7 +367,7 @@ Contoh prompt pembuka (P0):
 | 2 | Pembulatan rekomendasi | `CEIL` ke satuan potong utuh, tanpa konversi ekor/pack | **DISETUJUI (Alfin)** | Final untuk MVP |
 | 3 | Celah riwayat (mis. 2–5 Des 2026) | Minggu = 0; lainnya `pemakaian_ayam: null` + `is_missing: true` (ditangani di `forecaster.py`) | **DISETUJUI (Alvito & Glenferdinza)** | Final untuk MVP |
 | 4 | Path & field final `ai-service` | §7.4 (`POST /predict`, `POST /scan-receipt`, `GET /health`, header `X-API-Key`) | **DISETUJUI (Alvito & Glenferdinza)** | Final (Swagger `ai-service/openapi.json`) |
-| 5 | Host Express free tier | Belum ditetapkan (Render / Railway / Koyeb) | MENUNGGU KEPUTUSAN | Alfin (Fase P8) |
+| 5 | Host Express free tier | **Vercel** (Serverless Express via `api/index.js` + `vercel.json`, `maxDuration: 60`) | **DISETUJUI (Alfin)** | Final (Fase P8) |
 | 6 | Edit/hapus transaksi stok | Tidak ada (**append-only** untuk `stock_in`, `stock_out`, `stock_opname` di MVP) | **DISETUJUI (Alfin)** | Final untuk MVP |
 | 7 | T2 (Sales by Item D'Retail & konversi menu -> potong) | **DITUNDA ke Fase P9** (`BLOCKED` sampai semua fitur wajib W8–W14 lulus & contoh file + tabel konversi tersedia) | **DISETUJUI (Alfin)** | Afzaal / koordinator (data T2) |
 | 8 | Rincian rekomendasi per potongan | Tidak ada di MVP (rekomendasi resmi hanya total agregat) | DEFAULT MVP | Tim FS + koordinator |

@@ -96,8 +96,8 @@ Untuk menyetarakan stok satuan potong dengan aturan pemesanan ayam dalam satuan 
 
 ### `referensi_konversi_menu_dretail.csv` (96 baris, 8 kolom)
 
-- `menu_name` dan `kategori_dretail`: nama menu persis pada ekspor *Sales by Item* D'Retail beserta kategori kasirnya (`Makanan`, `Minuman`, `TAKE AWAY`, `PROMO`, `Lain-Lain`).
-- `potong_per_porsi` dan `kelompok_potongan_pos`: faktor konversi menu ke potong ayam (`1.0` untuk 77 menu ayam dan `0.0` untuk 19 menu minuman/pelengkap/kemasan) serta kelompok potongannya di kasir (`Dada (Dada Tulang / Menthok Utuh)`, `Dada Lembut (Fillet Menthok 1:2)`, `Paha Atas`, `Paha Bawah`, `Sayap`, `Ayam Belum Dirinci Potongannya (Paket/Promo)`, atau `Non-Ayam`).
+- `menu_name` dan `kategori_dretail`: nama menu persis pada ekspor *Sales by Item* D'Retail beserta kategori kasirnya (`Ayam Crispy`, `Ayam Geprek`, `Food`, `Minuman`, `TAKE AWAY`, `PROMO`, `Lain - Lain`).
+- `potong_per_porsi` dan `kelompok_potongan_pos`: faktor konversi menu ke potong ayam (`1.0` untuk 77 menu ayam dan `0.0` untuk 19 menu minuman/pelengkap/kemasan) serta kelompok potongannya di kasir (`Dada (Dada Tulang / Menthok)`, `Dada Lembut (Fillet Menthok 1:2)`, `Paha Atas`, `Paha Bawah`, `Sayap`, `Paket Promo Ayam`, atau `Non-Ayam`).
 - `harga_median_rp`, `total_terjual_sampel_april`, `tahun_sampel`, dan `catatan_konversi`: harga satuan median (Rp), volume terjual bersih (`Item Sold - Item Void`) selama sampel April 2024-2026, tahun kemunculan menu, serta aturan pemetaan untuk fitur rekonsiliasi T2.
 
 ## 4. Langkah Integrasi untuk Tim Penerima (Serah Terima W4)

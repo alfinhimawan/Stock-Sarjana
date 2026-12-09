@@ -31,8 +31,8 @@ Hasil pengolahan data tersimpan dalam delapan berkas CSV di `data/processed/` se
 | :--- | :--- | :--- | :--- |
 | `tanggal` | `DATE` / `str` | `2024-01-02` .. `2026-12-01` | Tanggal kalender unik dan berurutan tanpa tanggal yang terlewat. |
 | `is_buka` | `int` | `0` atau `1` | `1` bila outlet memiliki transaksi di D'Retail, `0` bila tutup operasional. |
-| `omset` | `float` | `0` .. `7.115.700` | Omzet bersih harian (Rupiah) dari Laporan Summary Sales D'Retail (`0` saat tutup). |
-| `jumlah_transaksi` | `int` | `0` .. `386` | Jumlah struk kasir harian (`round(omset / avg_sales)`). |
+| `omset` | `float` | `0` .. `18.101.000` | Omzet bersih harian (Rupiah) dari Laporan Summary Sales D'Retail (`0` saat tutup; puncak Rp18.101.000 pada `2025-05-05` dengan rata-rata struk Rp67.290, indikasi pesanan borongan/katering acara kampus). |
+| `jumlah_transaksi` | `int` | `0` .. `426` | Jumlah struk kasir harian (`round(omset / avg_sales)`; puncak `426` struk pada `2024-08-12` saat PKKMB). |
 | `avg_sales` | `float` | `>= 0` | Rata-rata nilai transaksi per struk (Rupiah). |
 | `pemakaian_estimasi_omset` | `int` | `>= 0` | Estimasi porsi siap jual bersih dari kalibrasi omzet `round(omset / 16115.74)`. |
 | `pemakaian_aktual_fisik` | `int` | `-1` atau `>= 0` | Porsi ayam siap jual bersih hasil perhitungan ulang SO Nov 2026 (total **`6.122` porsi** = pergerakan 6 buku `6.352` dikurangi `230` Menthok bahan *fillet* `Dada Lembut`; bernilai `-1` di luar Nov 2026). |

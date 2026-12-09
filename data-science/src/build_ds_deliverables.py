@@ -3,18 +3,20 @@ Pipeline End-to-End Data Science - Tim A26-CS281 (StokSarjana)
 UMKM Mitra: Ayam Geprek Sarjana (AGS) - Unit Usaha Kopma UNY
 PIC Data Science: Muhamad Anggara Ramadhan (DS318B6Y1913) & Afzaal Mawla Syamsher Ulhaq (DS015B6Y0067)
 
-Tahapan yang dijalankan secara deterministik & reproducible:
-1. Data Gathering & Wrangling:
-   - Ekstraksi Laporan Summary Sales D'Retail (2024, 2025, 2026)
-   - Ekstraksi 6 PDF Laporan Stok Bulanan Aktual (November 2026) & audit bug spreadsheet manual
-   - Ekstraksi Data Pembelian Ayam.xlsx (memisahkan item non-ayam 'Tahu')
-2. Kalibrasi Omset -> Porsi Siap Jual Bersih (6.122 porsi tanpa hitungan ganda 230 Menthok bahan fillet; r = 0.9966, MAPE = 1.89%) & Konstruksi Grid Harian 1.065 Hari
-3. Validasi & Rekonsiliasi Bulanan (< 1% diff vs D'Retail TOTAL & 0 diff vs PDF Rekap)
-4. Feature Engineering Kalender Akademik UNY, Penanda Penutupan Gerbang, & Fitur Lag/Rolling (Zero Data Leakage)
-5. Perhitungan Safety Stock & Reorder Point (Total, Per 6 Potongan, & Skala Periode Akademik)
-6. Evaluasi Baseline Forecasting vs Random Forest (Dengan/Tanpa Fitur Kalender Akademik)
-7. Generasi 8 Grafik Resolusi Tinggi (PNG 180 DPI)
-8. Generasi Skrip DDL & DML PostgreSQL (Neon)
+Tahapan metode yang dijalankan secara deterministik & reproducible (Basis Porsi Bersih 6.122):
+1. Data Gathering & Wrangling (14 berkas primer UMKM):
+   - Ekstraksi 3 Laporan Summary Sales D'Retail (2024, 2025, 2026; validasi selisih Rp0 vs baris TOTAL)
+   - Ekstraksi 6 PDF Laporan Stok Bulanan November 2026 (180 baris; rekalkulasi pemakaian fisik
+     Stok_Fisik_Akhir(t-1) + Masuk(t) - Stok_Fisik_Akhir(t) untuk mengoreksi 4 kejadian selisih buku/spreadsheet,
+     serta mengeluarkan hitungan ganda 230 Menthok bahan fillet Dada Lembut pada agregat harian)
+   - Ekstraksi Data Pembelian Ayam.xlsx (memisahkan 17 baris non-ayam 'Tahu' lewat is_ayam = 0)
+   - Ekstraksi 3 sampel Laporan_Sales_by_Item_April (2024-2026; pemetaan 96 menu bersih Item Sold - Item Void untuk T2)
+2. Kalibrasi Omset -> Porsi Siap Jual Bersih (Rp16.115,74/porsi, r = 0.9966, MAPE = 1.89%) & Konstruksi Deret Utuh 1.065 Hari
+3. Validasi & Rekonsiliasi Bulanan W4 (36 bulan selisih 0.0000% < 1% vs D'Retail & 0 potong diff vs Rekap PDF)
+4. Feature Engineering Kalender Akademik UNY, Penanda Gerbang Kampus, & Lag/Rolling shift(1) Bebas Data Leakage
+5. Perhitungan Safety Stock ceil(Z * std * sqrt(L)) & ROP Pagi ceil(mean_s1 + Z * std_s1) (SL 95%, Z = 1.645, L = 1)
+6. Evaluasi Baseline Forecasting vs Random Forest 21 Fitur Aman + Ekspor Kurva Prediksi Harian (val & test)
+7. Pembuatan 8 berkas CSV di data/processed/, 8 grafik PNG (180 DPI) di reports/figures/, & 2 skrip SQL PostgreSQL Neon
 """
 
 from __future__ import annotations

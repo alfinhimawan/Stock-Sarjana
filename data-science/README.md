@@ -15,6 +15,7 @@
 
 - [Tentang Ruang Kerja](#-tentang-ruang-kerja)
 - [Tautan Dasbor Live](#-tautan-dasbor-live)
+- [Alur Tahapan & Metode End-to-End](#-alur-tahapan--metode-end-to-end)
 - [Ringkasan Temuan & Hasil Utama](#-ringkasan-temuan--hasil-utama)
   - [Kalibrasi Data Kasir ke Pemakaian Ayam](#kalibrasi-data-kasir-ke-pemakaian-ayam)
   - [Audit Pencatatan Stok Ayam Dapur November 2026](#audit-pencatatan-stok-ayam-dapur-november-2026)
@@ -45,6 +46,22 @@ Folder `data-science/` berisi seluruh kode pengolahan data, 8 dataset bersih sia
 
 - **Dasbor Analisis Streamlit:** [https://stoksarjana-analytics.streamlit.app](https://stoksarjana-analytics.streamlit.app)
 - **Terintegrasi di Web Client:** [https://stock-sarjana.vercel.app](https://stock-sarjana.vercel.app) (menu *Dasbor Analisis*)
+
+---
+
+## 🧭 Alur Tahapan & Metode End-to-End
+
+Seluruh tahapan pengolahan data dijalankan secara deterministik oleh [`src/build_ds_deliverables.py`](./src/build_ds_deliverables.py) dan disajikan langkah demi langkah pada [`notebooks/Analisis_Data_dan_Safety_Stock_AGS.ipynb`](./notebooks/Analisis_Data_dan_Safety_Stock_AGS.ipynb):
+
+1. **Perumusan Masalah & Pertanyaan Bisnis ([`docs/W1`](./docs/W1_Analisis_Masalah_dan_Pertanyaan_Bisnis.md)):** memetakan alur pemesanan ayam H+1 AGS dari wawancara pengelola (27 Oktober, 3 Desember, dan 8 Desember 2026) menjadi empat pertanyaan bisnis terukur (PB1 tren tahunan, PB2 pola hari/shift/kalender kampus, PB3 audit selisih stok buku vs SO, PB4 *safety stock* & `ROP Pagi`).
+2. **Data Wrangling, Rekalkulasi Fisik, & Dekomposisi Fillet ([`docs/W2`](./docs/W2_Catatan_Wrangling_dan_Dataset.md)):** mengekstrak 3 berkas *Summary Sales* D'Retail (2024-2026), 6 PDF stok bulanan November 2026, `Data Pembelian Ayam.xlsx` (memisahkan 17 baris `Tahu` lewat `is_ayam = 0`), dan 3 sampel *Sales by Item* April 2024-2026. Pemakaian ayam aktual November 2026 dihitung ulang dari selisih fisik berurutan `Stok Fisik Akhir(t-1) + Masuk(t) - Stok Fisik Akhir(t)` untuk membersihkan 4 kejadian anomali (2 selisih catat buku dapur dan 2 masalah sel/rumus spreadsheet), dengan pengisian *forward-fill* pada hari Minggu tutup serta penghapusan hitungan ganda `230` `Menthok` bahan *fillet* `Dada Lembut` sehingga target harian terkunci di `6.122` porsi ayam siap jual bersih.
+3. **Kalibrasi Omzet ke Porsi Ayam Bersih ([`docs/W2`](./docs/W2_Catatan_Wrangling_dan_Dataset.md), [`docs/W3`](./docs/W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md)):** memasangkan omzet kasir dan porsi siap jual bersih pada 25 hari buka November 2026 (`Faktor = Total Omzet Nov / Total Porsi Bersih Nov = Rp16.115,74/porsi`, r = 0,9966, MAPE 1,89%), lalu membentuk deret harian utuh 1.065 hari (`2024-01-02` s.d. `2026-12-01`) dengan penanda asal angka pada `sumber_pemakaian` serta uji silang terhadap porsi ayam bersih (`Item Sold - Item Void`) sampel *Sales by Item* April 2024-2026.
+4. **Feature Engineering Bebas Kebocoran Data ([`src/ds_config.py`](./src/ds_config.py), [`docs/DATA_DICTIONARY.md`](./docs/DATA_DICTIONARY.md)):** memetakan tanggal resmi SK Rektor Kalender Akademik UNY & SKB 3 Menteri, *cyclical encoding* hari/bulan, penanda pasca-penutupan gerbang (`2026-06-01`), serta fitur historis `lag_1..28` dan `rolling_*` berbasis pergeseran masa lalu murni (`shift(1)`). Data dibagi secara kronologis menjadi `train` (911 hari), `val` (92 hari), dan `test` (62 hari).
+5. **Perhitungan Safety Stock, ROP Pagi, & Rumus Beli W11 ([`docs/W3`](./docs/W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md)):** menetapkan parameter stok ayam pada *service level* 95% (`Z = 1,645`) dan *lead time* H+1 (`L = 1` hari):
+   - `Safety Stock = CEIL(Z × std_harian × √L)` (total dibulatkan ke atas ke kelipatan 10 menjadi `100` potong; rincian per boks potongan dihitung dari simpangan baku keluar fisik boks masing-masing).
+   - `ROP Pagi = CEIL(rata-rata Shift 1 + Z × std Shift 1)` (`257` potong total pada basis porsi siap jual bersih `6.122`) agar stok pagi cukup sebelum kiriman pemasok tiba pukul 10.00-12.00 WIB.
+   - `Jumlah Beli Ayam (W11) = max(0, CEIL(Prediksi Pemakaian Ayam + Safety Stock - Sisa Stok Ayam Saat Ini))` (bila stok dicek pukul 16.00 WIB, sisa stok dikurangi estimasi pemakaian Shift 2 terlebih dahulu; konversi pesanan ekor pemasok memakai `(rekom_beli - 0,5 × beli_dl) / 9`).
+6. **Validasi W4, Evaluasi Fitur, & Handoff Produksi ([`docs/W4`](./docs/W4_Laporan_Validasi_Ketepatan_Data.md), [`sql/`](./sql/), [`dashboard/`](./dashboard/)):** menjalankan 8 pemeriksaan otomatis (`DS-01` s.d. `DS-08`), membandingkan Random Forest 21 fitur aman terhadap 3 baseline naif bebas *data leakage*, menghasilkan skrip PostgreSQL Neon *idempotent*, serta menyajikan seluruh analisis pada dasbor interaktif 5 tab Streamlit.
 
 ---
 
@@ -123,11 +140,24 @@ data-science/
 │   ├── build_ds_deliverables.py        # Pipeline end-to-end pembuat CSV, grafik, & SQL
 │   └── ds_config.py                    # Konstanta bersama & resolusi path data mentah portabel
 ├── data/processed/                     # 8 CSV bersih siap pakai AI, Full-Stack, & Streamlit
+│   ├── pemakaian_ayam_harian.csv       # Dataset utama 1.065 hari x 58 kolom
+│   ├── stok_harian_per_potongan_nov2026.csv
+│   ├── pembelian_supplier_bersih.csv
+│   ├── rekomendasi_safety_stock.csv
+│   ├── rekonsiliasi_bulanan_dretail.csv
+│   ├── evaluasi_baseline_dan_fitur.csv
+│   ├── prediksi_evaluasi_harian.csv
+│   └── referensi_konversi_menu_dretail.csv
 ├── sql/                                # Skema DDL (01) & seed DML (02) PostgreSQL Neon
 ├── notebooks/
 │   └── Analisis_Data_dan_Safety_Stock_AGS.ipynb
 ├── reports/figures/                    # 8 grafik PNG resolusi 180 DPI
 ├── docs/                               # Laporan resmi W1–W4 & DATA_DICTIONARY.md
+│   ├── W1_Analisis_Masalah_dan_Pertanyaan_Bisnis.md
+│   ├── W2_Catatan_Wrangling_dan_Dataset.md
+│   ├── W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md
+│   ├── W4_Laporan_Validasi_Ketepatan_Data.md
+│   └── DATA_DICTIONARY.md
 └── dashboard/
     ├── .streamlit/config.toml          # Salinan tema saat dijalankan dari folder dashboard/
     ├── requirements.txt                # Dependensi ringan khusus runtime Streamlit Community Cloud

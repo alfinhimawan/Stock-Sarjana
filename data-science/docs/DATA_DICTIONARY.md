@@ -56,13 +56,13 @@ Hasil pengolahan data tersimpan dalam delapan berkas CSV di `data/processed/` se
 | `fallback_7_hari_buka` | `float` | `>= 0` | Rata-rata `pemakaian_ayam` dari 7 hari buka terakhir sebelum hari berjalan (`Minggu = 0`). Definisi yang sama dipakai *view* referensi `v_fallback_7hari_terakhir` (batas statis DS) dan *view* gabungan `v_daily_usage_unified` di aplikasi produksi serta dasbor. |
 | `split_set` | `str` | `train`, `val`, `test` | Pembagian kronologis: `train` (`2024-01-02..2026-06-30`, 911 hari), `val` (`2026-07-01..2026-09-30`, 92 hari), dan `test` (`2026-10-01..2026-12-01`, 62 hari). |
 
-## 3. Kamus Kolom `stok_harian_per_potongan_nov2026.csv` dan `pembelian_supplier_bersih.csv`
+## 3. Kamus Kolom Berkas CSV Pendukung Lainnya
 
-### `stok_harian_per_potongan_nov2026.csv` (180 baris)
+### `stok_harian_per_potongan_nov2026.csv` (180 baris, 17 kolom)
 
 - `tanggal` dan `bahan`: tanggal observasi November 2026 serta nama potongan resmi (`Dada Tulang`, `Paha Atas`, `Paha Bawah`, `Sayap`, `Menthok`, `Dada Lembut`).
-- `stok_awal_buku`, `masuk_sup_lo`, `keluar_shift_1`, `keluar_shift_2`, `keluar_buku`, `stok_akhir_buku`, `fisik_so_raw`, dan `selisih_so_raw`: angka mentah hasil ekstraksi enam PDF stok AGS.
-- `stok_awal_bersih`, `stok_akhir_fisik_bersih`, dan `pemakaian_aktual_fisik`: angka bersih sesudah perbaikan sel SO kosong (`14-16 Nov` Dada Lembut), selisih pencatatan stok `Dada Lembut` (`23 Nov`), dan pergeseran rumus stok awal ayam H-2 (`26-29 Nov`).
+- `stok_awal_buku`, `masuk_sup_lo`, `keluar_shift_1`, `keluar_shift_2`, `keluar_buku`, `stok_akhir_buku`, `fisik_so_raw`, `selisih_so_raw`, dan `is_so_tercatat`: angka mentah hasil ekstraksi enam PDF stok AGS beserta penanda hari yang memiliki catatan hitung fisik SO (`1` ada SO, `0` tutup Minggu).
+- `fisik_so_bersih`, `stok_awal_bersih`, `stok_akhir_fisik_bersih`, dan `pemakaian_aktual_fisik`: angka fisik bersih sesudah perbaikan sel SO kosong (`14-16 Nov` Dada Lembut), pengisian *forward-fill* stok akhir hari Minggu, koreksi selisih pencatatan stok `Dada Lembut` (`23 Nov`), dan perbaikan pergeseran rumus stok awal ayam H-2 (`26-29 Nov`).
 - `selisih_pencatatan_dapur`: selisih `keluar_buku - pemakaian_aktual_fisik`.
 - `flag_anomali`: label audit baris (`normal`, `outlier_pencatatan_shift1`, `selisih_catat_dada_lembut`, `fisik_so_kosong_di_spreadsheet`, atau `bug_referensi_stok_awal`).
 
@@ -73,6 +73,32 @@ Berkas ini berisi `timestamp_input`, `tanggal`, `jam_masuk`, `jam_desimal`, `nam
 Berdasarkan konfirmasi pengelola pada 3 Desember 2026, `timestamp_input` dan `jam_masuk` (median pukul 13:32:33 WIB) adalah waktu koordinator menginput nota ke spreadsheet, bukan jam kedatangan kurir. Pemesanan ayam dilakukan mulai pukul 16.00 WIB dengan sistem H+1, ayam tiba besok pukul 10.00-12.00 WIB, dan pembayaran nota disetor ke kasir pusat setiap hari Rabu. Karena kiriman ayam baru tiba menjelang siang, batas `rop_pagi_pra_supplier` (`269` potong total) dipertahankan untuk menjamin kebutuhan ayam Shift 1 penuh.
 
 Untuk menyetarakan stok satuan potong dengan aturan pemesanan ayam dalam satuan ekor ayam utuh, kami memakai konversi `1 ekor karkas = 9 potong` (karkas adalah ayam utuh 1 ekor yang dipotong menjadi `2` Dada Tulang, `2` Paha Atas, `2` Paha Bawah, `2` Sayap, dan `1` Menthok). Konversi ini sesuai dengan tiga faktur penjualan pemasok utama ayam karkas AGS tanggal 3, 4, dan 7 Desember 2026 yang mencantumkan item `AYAM POTONG 9 SARJANA BEKU` (kode `APK94`) dalam kemasan `Packaging: 20 Ekor` (180 potong karkas), dengan penagihan menurut berat timbangan 19,36 sampai 20,50 kg pada harga Rp34.000 sampai Rp36.000/kg (total Rp696.960 sampai Rp715.400 per faktur). Berdasarkan konfirmasi pengelola pada 8 Desember 2026, `Dada Lembut` **dibuat sendiri setiap hari di dapur** dengan mem-*fillet* stok `Menthok` (`10 potong Menthok -> 20 potong Dada Lembut`, dicatat masuk dalam batch 20 potong dan tidak dibeli terpisah dari pemasok meskipun di Excel masih berlabel `Pembelian Supplier`; di kasir D'Retail `Dada Lembut` tetap tercatat sebagai menu `Dada Lembut`, sedangkan sisa `Menthok` utuh yang tidak di-*fillet* masuk ke menu `Dada`). Karena `v_daily_usage_unified` di `core-api` menjumlahkan `stock_out_items` seluruh 6 potongan, kontrak dataset mempertahankan basis pergerakan keluar 6 buku (`6.352` potong; setara `6.122` porsi siap jual bersih dan `5.892` potong karkas pemasok), dengan `Safety Stock` total invarian di `100` potong.
+
+### `rekomendasi_safety_stock.csv` (7 baris, 15 kolom)
+
+- `tingkat` dan `nama_bahan`: level parameter (`total_agregat` untuk `'Semua Potongan Ayam (Total)'` atau `per_potongan` untuk keenam potongan ayam).
+- `proporsi_persen`, `rata_rata_harian`, `std_deviasi_harian`, dan `maksimum_harian`: proporsi pemakaian ayam (%), rata-rata harian, simpangan baku harian, dan pemakaian ayam tertinggi selama 25 hari buka November 2026 (satuan potong).
+- `service_level_persen` (`95.0`) dan `lead_time_hari` (`1.0`): parameter tingkat layanan 95% (`Z = 1,645`) dan waktu tunggu pemesanan ayam H+1.
+- `safety_stock_statistik`, `safety_stock_rekomendasi`, dan `rop_pagi_pra_supplier`: hasil hitung `CEIL(Z × std_harian × √L)`, nilai ambang rekomendasi W10 (`100` potong total; `23/22/23/21/13/10` per potongan), serta batas kesiapan stok ayam pagi Shift 1 `CEIL(rata-rata Shift 1 + Z × std Shift 1)` (`269` potong total).
+- `rata_rata_stok_akhir_nov2026`, `faktor_pkkmb` (`1.13`), `faktor_libur_ramadhan` (`0.49`), dan `catatan_operasional`: pembanding sisa stok malam aktual November 2026, pengali penyesuaian musim kampus, serta ringkasan aturan pakai parameter di aplikasi.
+
+### `rekonsiliasi_bulanan_dretail.csv` (36 baris, 11 kolom)
+
+- `ym`: periode tahun-bulan (`2024-01` s.d. `2026-12`).
+- `hari_buka_dretail`, `omset_dretail`, dan `transaksi_dretail`: jumlah hari buka, total omzet (Rp), dan total transaksi langsung dari berkas Excel *Summary Sales* D'Retail.
+- `hari_buka_dataset`, `omset_dataset`, `transaksi_dataset`, dan `total_pemakaian_ayam`: agregat bulanan dari `pemakaian_ayam_harian.csv`.
+- `selisih_omset_rp`, `selisih_omset_persen`, dan `status_w4`: selisih omzet rupiah serta persentase (`0,0000%` di seluruh 36 bulan) beserta status kelulusan syarat W4 (`LULUS (<1%)`).
+
+### `evaluasi_baseline_dan_fitur.csv` (15 baris, 7 kolom) dan `prediksi_evaluasi_harian.csv` (154 baris, 3 kolom)
+
+- Pada `evaluasi_baseline_dan_fitur.csv`: `segmen_evaluasi` (`val (Jul-Sep 2026, 92 hari)`, `test (Okt-Des 2026, 62 hari)`, `test_aktual_nov2026 (30 hari)`), `model` (nama kelima metode baseline dan Random Forest), `jumlah_hari`, `mae`, `rmse`, `prediksi_minimum` (`0.0`), dan `prediksi_maksimum`.
+- Pada `prediksi_evaluasi_harian.csv`: `tanggal` (`2026-07-01` s.d. `2026-12-01`), `pred_rf_tanpa_kalender`, dan `pred_rf_dengan_kalender` (prediksi pemakaian ayam harian bebas *data leakage* untuk visualisasi kurva evaluasi di dasbor tanpa melatih ulang model saat runtime).
+
+### `referensi_konversi_menu_dretail.csv` (96 baris, 8 kolom)
+
+- `menu_name` dan `kategori_dretail`: nama menu persis pada ekspor *Sales by Item* D'Retail beserta kategori kasirnya (`Makanan`, `Minuman`, `TAKE AWAY`, `PROMO`, `Lain-Lain`).
+- `potong_per_porsi` dan `kelompok_potongan_pos`: faktor konversi menu ke potong ayam (`1.0` untuk 77 menu ayam dan `0.0` untuk 19 menu minuman/pelengkap/kemasan) serta kelompok potongannya di kasir (`Dada (Dada Tulang / Menthok Utuh)`, `Dada Lembut (Fillet Menthok 1:2)`, `Paha Atas`, `Paha Bawah`, `Sayap`, `Ayam Belum Dirinci Potongannya (Paket/Promo)`, atau `Non-Ayam`).
+- `harga_median_rp`, `total_terjual_sampel_april`, `tahun_sampel`, dan `catatan_konversi`: harga satuan median (Rp), volume terjual bersih (`Item Sold - Item Void`) selama sampel April 2024-2026, tahun kemunculan menu, serta aturan pemetaan untuk fitur rekonsiliasi T2.
 
 ## 4. Langkah Integrasi untuk Tim Penerima (Serah Terima W4)
 

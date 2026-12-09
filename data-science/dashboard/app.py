@@ -1972,10 +1972,14 @@ def tab_safety_stock(
             },
         )
         if sel_potongan == LABEL_TOTAL:
+            sisa_t = float(ss_row["rata_rata_stok_akhir_nov2026"])
+            ss_t = int(ss_row["safety_stock_rekomendasi"])
+            rop_t = int(ss_row["rop_pagi_pra_supplier"])
+            rasio_t = sisa_t / max(1.0, float(ss_t))
             render_temuan_box(
                 "Temuan analisis",
-                "Rata-rata sisa stok ayam malam di kulkas AGS mencapai <strong>338,4 potong</strong> (<strong>3,38x</strong> safety stock ayam <strong>100 potong</strong>) "
-                "dan melebihi kebutuhan stok ayam siap buka pagi (<strong>269 potong</strong>). Stok ayam menumpuk karena pesanan ayam harian selama ini masih dipatok rata "
+                f"Rata-rata sisa stok ayam malam di kulkas AGS mencapai <strong>{angka_id(sisa_t, 1)} potong</strong> (<strong>{angka_id(rasio_t, 2)}x</strong> safety stock ayam <strong>{ss_t} potong</strong>) "
+                f"dan melebihi kebutuhan stok ayam siap buka pagi (<strong>{rop_t} potong</strong>). Stok ayam menumpuk karena pesanan ayam harian selama ini masih dipatok rata "
                 "20–40 ekor ayam utuh tanpa melihat sisa stok ayam malam dan naik-turunnya penjualan.",
             )
         else:

@@ -19,7 +19,6 @@ Tahapan yang dijalankan secara deterministik & reproducible:
 
 from __future__ import annotations
 
-import os
 import re
 import sys
 import warnings
@@ -48,44 +47,26 @@ from ds_config import (  # noqa: E402  (modul lokal di folder src/)
     SABTU_TUTUP_2026,
     SERVICE_LEVEL_Z,
     TANGGAL_PENUTUPAN_GERBANG,
+    resolve_raw_dir,
 )
 
-mpl.use("Agg")
+if "ipykernel" not in sys.modules:
+    mpl.use("Agg")
 # Redam UserWarning kompatibilitas NumPy/SciPy pada beberapa environment
 warnings.filterwarnings("ignore", category=UserWarning)
 
-# ==============================================================================
-# KONFIGURASI PATH & KONSTANTA
-# ==============================================================================
 DS_DIR = Path(__file__).resolve().parents[1]
-BASE_DIR = DS_DIR.parent
 PROCESSED_DIR = DS_DIR / "data" / "processed"
 FIGURES_DIR = DS_DIR / "reports" / "figures"
 SQL_DIR = DS_DIR / "sql"
+RAW_DIR = resolve_raw_dir(DS_DIR)
 
 
-def resolve_raw_dir() -> Path:
-    """Cari folder data mentah UMKM secara portabel (env, paket data/raw, atau folder kerja DS)."""
-    candidates = []
-    if os.environ.get("AGS_RAW_DIR"):
-        candidates.append(Path(os.environ["AGS_RAW_DIR"]))
-    candidates.extend([
-        DS_DIR / "data" / "raw",
-        DS_DIR / "Data Mentah AGS",
-        BASE_DIR / "data" / "raw",
-        BASE_DIR / "Data Mentah AGS",
-        BASE_DIR.parent / "DataScience" / "Data Mentah AGS",
-        DS_DIR.parent.parent / "DataScience" / "Data Mentah AGS",
-        BASE_DIR / "Project Brief (DL 20 DES)" / "Data dari UMKM",
-        BASE_DIR / "Project Brief (DL 20 DES)" / "DataScience" / "Data Mentah AGS",
-    ])
-    for cand in candidates:
-        if cand.exists() and list(cand.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx")):
-            return cand
-    return candidates[0]
-
-
-RAW_DIR = resolve_raw_dir()
+def _require_raw_dir(raw_dir: Path | None = None) -> Path:
+    resolved = raw_dir if raw_dir is not None else RAW_DIR
+    if resolved is None:
+        return resolve_raw_dir(DS_DIR, require=True)  # type: ignore[return-value]
+    return resolved
 
 WARNA_UTAMA = "#9E3B1E"
 WARNA_SEKUNDER = "#D97706"
@@ -112,12 +93,10 @@ def parse_pdf_int(token: str) -> int:
     return -val if neg else val
 
 
-# ==============================================================================
-# 1. EKSTRAKSI & VALIDASI DATA MENTAH UMKM
-# ==============================================================================
-def extract_dretail_sales() -> tuple[pd.DataFrame, pd.DataFrame]:
+def extract_dretail_sales(raw_dir: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Ekstrak ketiga file Summary Sales D'Retail dan validasi terhadap baris TOTAL."""
-    sales_files = sorted(RAW_DIR.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx"))
+    rdir = _require_raw_dir(raw_dir)
+    sales_files = sorted(rdir.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx"))
     assert len(sales_files) == 3, f"Harus ada 3 file Summary Sales, ditemukan {len(sales_files)}"
 
     records = []
@@ -186,7 +165,6 @@ def extract_dretail_sales() -> tuple[pd.DataFrame, pd.DataFrame]:
 
 def bersihkan_stok_fisik(df_stok: pd.DataFrame) -> pd.DataFrame:
     """Rekonstruksi pemakaian dari stok fisik berurutan dan tandai 4 peristiwa anomali buku dapur & spreadsheet."""
-    # Audit & pembersihan anomali buku dapur dan spreadsheet manual
     df_stok["fisik_so_bersih"] = df_stok["fisik_so_raw"]
     # Anomali spreadsheet 14-16 Nov: Dada Lembut 2026-11-14 sel Fisik SO dibiarkan '-' padahal Stok Akhir Buku = 20
     mask_dl14 = (df_stok["bahan"] == "Dada Lembut") & (df_stok["tanggal"] == "2026-11-14")
@@ -216,7 +194,7 @@ def bersihkan_stok_fisik(df_stok: pd.DataFrame) -> pd.DataFrame:
         df_stok["tanggal"].isin(["2026-11-14", "2026-11-15", "2026-11-16"])
     )
     df_stok.loc[mask_dl_kosong_chain, "flag_anomali"] = "fisik_so_kosong_di_spreadsheet"
-    # Selisih catat 1 pack Dada Lembut (20 potong) pada 23 Nov: tertulis keluar 20 tanpa catatan masuk, fisik kulkas tetap 20
+    # Selisih catat 1 batch fillet Dada Lembut (20 potong) pada 23 Nov: tertulis keluar 20 tanpa catatan masuk, fisik kulkas tetap 20
     mask_dl23 = (df_stok["bahan"] == "Dada Lembut") & (df_stok["tanggal"] == "2026-11-23")
     df_stok.loc[mask_dl23, "flag_anomali"] = "selisih_catat_dada_lembut"
     # Bug referensi sel bergeser pada rumus Stok Awal (mengambil Fisik SO H-2) di 5 lembar karkas tanggal 26-29 Nov
@@ -225,9 +203,10 @@ def bersihkan_stok_fisik(df_stok: pd.DataFrame) -> pd.DataFrame:
     return df_stok
 
 
-def extract_stok_pdfs() -> tuple[pd.DataFrame, pd.DataFrame]:
+def extract_stok_pdfs(raw_dir: Path | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Ekstrak 6 PDF Laporan Stok Bulanan Nov 2026 & audit anomali spreadsheet."""
-    pdf_files = sorted(RAW_DIR.glob("STOK * - AYAM GEPREK SARJANA -.pdf"))
+    rdir = _require_raw_dir(raw_dir)
+    pdf_files = sorted(rdir.glob("STOK * - AYAM GEPREK SARJANA -.pdf"))
     assert len(pdf_files) == 6, f"Harus ada 6 file PDF STOK, ditemukan {len(pdf_files)}"
 
     records = []
@@ -306,9 +285,10 @@ def extract_stok_pdfs() -> tuple[pd.DataFrame, pd.DataFrame]:
     return df_stok, pd.DataFrame(rekap_checks)
 
 
-def extract_pembelian() -> pd.DataFrame:
+def extract_pembelian(raw_dir: Path | None = None) -> pd.DataFrame:
     """Ekstrak Data Pembelian Ayam.xlsx dan tandai item non-ayam ('Tahu')."""
-    fpath = RAW_DIR / "Data Pembelian Ayam.xlsx"
+    rdir = _require_raw_dir(raw_dir)
+    fpath = rdir / "Data Pembelian Ayam.xlsx"
     wb = openpyxl.load_workbook(fpath, data_only=True)
     ws = wb.active
     rows = [r[:6] for r in ws.iter_rows(values_only=True) if any(c is not None for c in r)]
@@ -332,9 +312,6 @@ def extract_pembelian() -> pd.DataFrame:
     return df_p
 
 
-# ==============================================================================
-# 2. INTEGRASI, KALIBRASI, FEATURE ENGINEERING, & PEMBAGIAN DATA
-# ==============================================================================
 def kalibrasi_omset_ke_potong(daily_stok: pd.DataFrame, df_sales: pd.DataFrame) -> dict:
     """Hitung faktor Rp/potong dari 25 hari buka November 2026 beserta akurasinya."""
     nov_cal = pd.merge(daily_stok, df_sales, on="tanggal", how="inner")
@@ -363,7 +340,6 @@ def kalibrasi_omset_ke_potong(daily_stok: pd.DataFrame, df_sales: pd.DataFrame) 
 
 def tambah_fitur_kalender(df: pd.DataFrame) -> pd.DataFrame:
     """Fitur waktu, penanda penutupan gerbang 2026, periode kalender akademik UNY, dan encoding siklikal."""
-    # Feature Engineering Waktu & Kalender Akademik UNY
     df["tahun"] = df["dt"].dt.year
     df["bulan"] = df["dt"].dt.month
     df["hari_dalam_bulan"] = df["dt"].dt.day
@@ -415,7 +391,6 @@ def tambah_fitur_kalender(df: pd.DataFrame) -> pd.DataFrame:
         default="kuliah_aktif",
     )
 
-    # Encoding siklikal
     df["dow_sin"] = np.sin(2 * np.pi * df["hari_ke"] / 7.0).round(6)
     df["dow_cos"] = np.cos(2 * np.pi * df["hari_ke"] / 7.0).round(6)
     df["month_sin"] = np.sin(2 * np.pi * df["bulan"] / 12.0).round(6)
@@ -547,12 +522,10 @@ def build_daily_dataset(
     return df, cal_info
 
 
-# ==============================================================================
-# 3. REKONSILIASI BULANAN (BUKTI W4 < 1%) & SAFETY STOCK (W3)
-# ==============================================================================
-def build_monthly_reconciliation(df: pd.DataFrame) -> pd.DataFrame:
+def build_monthly_reconciliation(df: pd.DataFrame, raw_dir: Path | None = None) -> pd.DataFrame:
     """Bangun tabel rekonsiliasi bulanan terhadap file D'Retail Laporan Summary Sales."""
-    sales_files = sorted(RAW_DIR.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx"))
+    rdir = _require_raw_dir(raw_dir)
+    sales_files = sorted(rdir.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx"))
     raw_rows = []
     for fpath in sales_files:
         wb = openpyxl.load_workbook(fpath, data_only=True)
@@ -695,9 +668,6 @@ def compute_safety_stock(
     return pd.DataFrame(rows)
 
 
-# ==============================================================================
-# 4. EVALUASI BASELINE & PENGARUH FEATURE ENGINEERING (W3 & W5 SUPPORT)
-# ==============================================================================
 def evaluate_baselines_and_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Evaluasi baseline vs Random Forest (dengan & tanpa fitur kalender akademik) bebas leakage."""
     feat_basic = ["hari_ke", "bulan", "lag_1", "lag_2", "lag_3", "lag_7", "lag_14"]
@@ -792,9 +762,6 @@ def evaluate_baselines_and_features(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.
     return pd.DataFrame(eval_rows), pred_df
 
 
-# ==============================================================================
-# 5. VISUALISASI PUBLIKASI (8 GRAFIK PNG 180 DPI)
-# ==============================================================================
 def plot_tren_bulanan(df: pd.DataFrame) -> None:
     """Grafik 1: Tren Omzet & Pemakaian Bulanan 2024-2026."""
     tmp = df.copy()
@@ -932,7 +899,7 @@ def plot_audit_selisih_so(df_stok: pd.DataFrame) -> None:
                 arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=8.8)
     ax.annotate("2) Sel SO Kosong DL\n(-20 lalu pantul +20)", xy=("2026-11-14", -20), xytext=("2026-11-08", -52),
                 arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#B45309", fontsize=8.6)
-    ax.annotate("3) Selisih Catat 1 Pack DL\n(+20 potong)", xy=("2026-11-23", 20), xytext=("2026-11-17", 72),
+    ax.annotate("3) Selisih Catat 1 Batch DL\n(+20 potong)", xy=("2026-11-23", 20), xytext=("2026-11-17", 72),
                 arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=8.6)
     ax.annotate("4) Rumus Stok Awal H-2\n(-5, +43, +29 = +67 bersih)", xy=("2026-11-27", 43), xytext=("2026-11-20", 125),
                 arrowprops=dict(arrowstyle="->", color="#DC2626"), fontweight="bold", color="#DC2626", fontsize=8.8)
@@ -1052,9 +1019,6 @@ def generate_figures(
     plot_evaluasi(df, df_pred, df_eval)
 
 
-# ==============================================================================
-# 6. GENERASI SKRIP SQL POSTGRESQL (NEON) - DELIVERABLE W4
-# ==============================================================================
 def generate_sql_scripts(
     df: pd.DataFrame,
     df_stok: pd.DataFrame,
@@ -1182,7 +1146,6 @@ FROM (
 """
     (SQL_DIR / "01_schema_postgresql.sql").write_text(schema_sql, encoding="utf-8")
 
-    # Bangun DML seed
     lines = [
         "-- ============================================================================",
         "-- Seed Data Bersih Data Science - StokSarjana (Tim A26-CS281)",
@@ -1311,9 +1274,117 @@ FROM (
     (SQL_DIR / "02_seed_data_postgresql.sql").write_text("\n".join(lines), encoding="utf-8")
 
 
-# ==============================================================================
-# MAIN RUNNER & ASSERTIONS
-# ==============================================================================
+def extract_referensi_menu_dretail(raw_dir: Path | None = None) -> pd.DataFrame | None:
+    """Ekstrak tabel referensi konversi menu D'Retail -> potong ayam dari sampel Sales by Item April 2024-2026 (pendukung T2)."""
+    rdir = _require_raw_dir(raw_dir)
+    sbi_files = sorted(rdir.glob("Laporan_Sales_by_Item_April *.xlsx"))
+    if not sbi_files:
+        return None
+
+    non_ayam_items = {
+        "Kremesan",
+        "Kentang Goreng",
+        "TAHU 5",
+        "TAHU 2",
+        "Take Away",
+        "nasi putih",
+        "sambal geprek",
+        "ES TEH FREE",
+    }
+    raw_items: list[dict[str, object]] = []
+    for fpath in sbi_files:
+        tahun_str = fpath.stem.split()[-1]
+        wb = openpyxl.load_workbook(fpath, data_only=True)
+        rows = list(wb.active.iter_rows(values_only=True))
+        wb.close()
+        hdr_idx = next(i for i, r in enumerate(rows) if r[0] == "Transaction Date")
+        for r in rows[hdr_idx + 1 :]:
+            if not r[0] or str(r[0]).strip().upper() == "TOTAL":
+                continue
+            menu_name = re.sub(r"\s+", " ", str(r[1]).strip()) if r[1] else ""
+            raw_menu = str(r[1]) if r[1] else ""
+            kategori = str(r[3]).strip() if r[3] else ""
+            qty_sold = int(r[6] or 0)
+            qty_void = int(r[8] or 0)
+            qty = qty_sold - qty_void
+            price = float(r[7] or 0.0)
+            if not raw_menu:
+                continue
+            raw_items.append(
+                {
+                    "menu_name": raw_menu,
+                    "menu_norm": menu_name.lower(),
+                    "kategori_dretail": kategori,
+                    "qty": qty,
+                    "qty_void": qty_void,
+                    "price": price,
+                    "tahun": tahun_str,
+                }
+            )
+
+    df_raw = pd.DataFrame(raw_items)
+    grouped_rows: list[dict[str, object]] = []
+    for menu_exact, grp in df_raw.groupby("menu_name", sort=True):
+        kat = str(grp["kategori_dretail"].mode().iloc[0])
+        low = str(menu_exact).lower()
+        is_non_ayam = (
+            kat in ("Minuman", "Lain - Lain")
+            or str(menu_exact).strip() in non_ayam_items
+        )
+        if is_non_ayam:
+            potong = 0.0
+            kelompok = "Non-Ayam"
+            catatan = "Minuman/pelengkap/kemasan non-ayam (0 potong)."
+        elif "lembut" in low:
+            potong = 1.0
+            kelompok = "Dada Lembut (Fillet Menthok 1:2)"
+            catatan = "1 porsi menu Dada Lembut = 1 pcs Dada Lembut (hasil fillet dapur: 10 Menthok -> 20 pcs Dada Lembut)."
+        elif kat == "PROMO" and "paha bawah" not in low:
+            potong = 1.0
+            kelompok = "Paket Promo Ayam"
+            catatan = "Paket bundling 1 porsi ayam + nasi + minuman (Rp14.500-Rp20.000)."
+        elif "dada" in low:
+            potong = 1.0
+            kelompok = "Dada (Dada Tulang / Menthok)"
+            catatan = "Tercatat sebagai menu Dada di kasir (mencakup Dada Tulang maupun Menthok utuh yang tidak di-fillet)."
+        elif "paha atas" in low:
+            potong = 1.0
+            kelompok = "Paha Atas"
+            catatan = "1 porsi = 1 potong Paha Atas."
+        elif "paha bawah" in low:
+            potong = 1.0
+            kelompok = "Paha Bawah"
+            catatan = "1 porsi = 1 potong Paha Bawah."
+        elif "sayap" in low:
+            potong = 1.0
+            kelompok = "Sayap"
+            catatan = "1 porsi = 1 potong Sayap."
+        else:
+            potong = 1.0
+            kelompok = "Paket Promo Ayam"
+            catatan = "Menu paket ayam 1 potong."
+
+        tahun_list = ",".join(sorted(grp["tahun"].unique().tolist()))
+        grouped_rows.append(
+            {
+                "menu_name": menu_exact,
+                "kategori_dretail": kat,
+                "potong_per_porsi": potong,
+                "kelompok_potongan_pos": kelompok,
+                "harga_median_rp": int(round(float(grp["price"].median()))),
+                "total_terjual_sampel_april": int(grp["qty"].sum()),
+                "tahun_sampel": tahun_list,
+                "catatan_konversi": catatan,
+            }
+        )
+
+    return (
+        pd.DataFrame(grouped_rows)
+        .sort_values(["potong_per_porsi", "kelompok_potongan_pos", "total_terjual_sampel_april"], ascending=[False, True, False])
+        .reset_index(drop=True)
+    )
+
+
 def main() -> None:
     ensure_dirs()
     print("[1/6] Ekstraksi & validasi data mentah UMKM...")
@@ -1332,7 +1403,7 @@ def main() -> None:
     print("[4/6] Evaluasi baseline vs fitur kalender akademik...")
     df_eval, df_pred = evaluate_baselines_and_features(df_daily)
 
-    # Gabungkan prediksi uji ke CSV utama hanya sebagai kolom referensi evaluasi (tidak dipakai sebagai input fitur!)
+    # Kontrak pemakaian_ayam_harian.csv tetap 58 kolom murni (40 kolom inti SQL + 18 kolom rincian audit); prediksi uji disimpan terpisah
     df_daily_out = df_daily.drop(columns=["dt"]).copy()
 
     # Asersi Kualitas & Validasi W4
@@ -1344,13 +1415,18 @@ def main() -> None:
     assert (df_rekap_checks["selisih_validasi"] == 0).all(), "Selisih PDF stok != 0!"
     assert (df_eval["prediksi_minimum"] >= 0).all(), "Ada prediksi negatif!"
 
-    # Simpan semua CSV terproses
     df_daily_out.to_csv(PROCESSED_DIR / "pemakaian_ayam_harian.csv", index=False)
     df_stok.to_csv(PROCESSED_DIR / "stok_harian_per_potongan_nov2026.csv", index=False)
     df_pembelian.to_csv(PROCESSED_DIR / "pembelian_supplier_bersih.csv", index=False)
     df_ss.to_csv(PROCESSED_DIR / "rekomendasi_safety_stock.csv", index=False)
     df_rekon.to_csv(PROCESSED_DIR / "rekonsiliasi_bulanan_dretail.csv", index=False)
     df_eval.to_csv(PROCESSED_DIR / "evaluasi_baseline_dan_fitur.csv", index=False)
+    df_pred.to_csv(PROCESSED_DIR / "prediksi_evaluasi_harian.csv", index=False)
+
+    df_menu_ref = extract_referensi_menu_dretail()
+    if df_menu_ref is not None:
+        df_menu_ref.to_csv(PROCESSED_DIR / "referensi_konversi_menu_dretail.csv", index=False)
+        print(f"      -> Tabel referensi konversi menu D'Retail (T2): {len(df_menu_ref)} menu unik disimpan.")
 
     print("[5/6] Menghasilkan 8 grafik publikasi (PNG 180 DPI)...")
     generate_figures(df_daily, df_stok, df_pembelian, df_ss, df_eval, df_pred, cal_info)

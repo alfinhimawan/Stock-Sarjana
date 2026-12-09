@@ -12,11 +12,18 @@ dan tanggal resmi Ramadhan/Idul Fitri pemerintah (SKB 3 Menteri).
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 RANDOM_STATE = 42
 SERVICE_LEVEL_Z = 1.645  # Service level 95% (one-tailed Z)
-POTONG_PER_EKOR_KARKAS = 9  # Pola kiriman 2:2:2:2:1 pada data pembelian
-POTONG_PER_PACK_DADA_LEMBUT = 20
+POTONG_PER_EKOR_KARKAS = 9  # Pola kiriman 2:2:2:2:1 (AYAM POTONG 9 SARJANA BEKU)
+POTONG_PER_BATCH_DADA_LEMBUT = 20  # 1 batch fillet internal dapur: 10 Menthok -> 20 potong Dada Lembut
 KELIPATAN_PEMBULATAN_SS = 10  # Safety stock total dibulatkan ke atas ke kelipatan 10 potong
+
+GITHUB_RAW_PROCESSED_URL = (
+    "https://raw.githubusercontent.com/alfinhimawan/Stock-Sarjana/main/data-science/data/processed"
+)
 
 NAMA_HARI_ID = {
     0: "Senin",
@@ -84,3 +91,30 @@ def label_periode(tgl: str, is_buka: int) -> str:
     if in_ranges(tgl, LIBUR_SEMESTER_RANGES):
         return "libur_semester"
     return "kuliah_aktif"
+
+
+def resolve_raw_dir(
+    ds_dir: Path,
+    custom_dir: str | Path | None = None,
+    *,
+    require: bool = False,
+) -> Path | None:
+    """Temukan folder data mentah UMKM melalui env `AGS_RAW_DIR` atau `data-science/data/raw`."""
+    candidates: list[Path] = []
+    if custom_dir:
+        candidates.append(Path(custom_dir))
+    if os.environ.get("AGS_RAW_DIR"):
+        candidates.append(Path(os.environ["AGS_RAW_DIR"]))
+    candidates.extend([
+        ds_dir / "data" / "raw",
+        ds_dir.parent.parent / "DataScience" / "Data Mentah AGS",
+    ])
+    for cand in candidates:
+        if cand.exists() and any(cand.glob("(AGS)Laporan_Summary_Sales_All_Branc-*.xlsx")):
+            return cand.resolve()
+    if require:
+        raise FileNotFoundError(
+            "Folder data mentah UMKM tidak ditemukan. Taruh berkas mentah di "
+            "`data-science/data/raw/` atau atur environment variable `AGS_RAW_DIR`."
+        )
+    return None

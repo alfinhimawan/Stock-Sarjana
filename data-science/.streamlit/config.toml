@@ -35,5 +35,8 @@ primaryColor = "#EA580C"
 paddingTop = "1rem"
 paddingBottom = "1.5rem"
 
+[client]
+toolbarMode = "minimal"
+
 [browser]
 gatherUsageStats = false

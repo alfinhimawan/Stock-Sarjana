@@ -32,6 +32,7 @@ for _p in (str(DASH_DIR), str(DS_DIR)):
 from data_utils import (  # noqa: E402
     hitung_parameter,
     load_base_data,
+    rasio_skala_potongan,
     sidebar_filter_dan_unggah,
 )
 from src.ds_config import (  # noqa: E402
@@ -139,8 +140,15 @@ def tab_ringkasan(
             else f"~{angka_id(rata_ekor, 1)} ekor/hari · {angka_id(len(open_f), 0)} buka, {angka_id(n_tutup_f, 0)} tutup"
         )
     else:
+        prop_utuh_pct = float(ss_row["proporsi_persen"])
+        prop_boks_pct = float(filter_meta.get("rasio_skala", prop_utuh_pct / 100.0)) * 100.0
+        lbl_prop_t1 = (
+            f"{angka_id(prop_boks_pct, 1)}% arus boks ({angka_id(prop_utuh_pct, 1)}% utuh)"
+            if abs(prop_boks_pct - prop_utuh_pct) > 0.5
+            else f"{angka_id(prop_utuh_pct, 1)}% porsi toko"
+        )
         kaki_pakai = (
-            f"{angka_id(float(ss_row['proporsi_persen']), 1)}% porsi toko · "
+            f"{lbl_prop_t1} · "
             f"{angka_id(len(basis_f), 0)} hari {'buka' if hanya_buka else 'kalender'}"
         )
 
@@ -637,7 +645,7 @@ def tab_pola(
 ) -> None:
     hanya_buka = bool(filter_meta["hanya_buka"])
     df_kal = filter_meta["df_kalender_f"]
-    prop = float(ss_row["proporsi_persen"]) / 100.0
+    prop = float(filter_meta.get("rasio_skala", float(ss_row["proporsi_persen"]) / 100.0))
     col_a, col_b = st.columns(2)
 
     dow_summary_tbl: pd.DataFrame | None = None
@@ -1715,7 +1723,13 @@ def render_kalkulator_belanja(
         pred_raw = round(pred_harian * sim_horizon, 2)
         pred_demand = math.ceil(pred_raw)
         ss_val = round(float(sim_row["safety_stock_rekomendasi"]) * mult)
-        est_shift2 = round(pred_harian * par["porsi_shift2"]) if "16.00" in waktu_hitung else 0
+        s2_map = par.get("porsi_shift2_per_bahan", {})
+        s2_ratio = (
+            float(par["porsi_shift2"])
+            if sim_bahan == LABEL_TOTAL
+            else float(s2_map.get(sim_bahan, par["porsi_shift2"]))
+        )
+        est_shift2 = round(pred_harian * s2_ratio) if "16.00" in waktu_hitung else 0
         stok_efektif = max(0, int(sim_sisa) - est_shift2)
         rekom_beli = max(0, math.ceil(pred_raw + ss_val - stok_efektif))
 
@@ -1727,7 +1741,8 @@ def render_kalkulator_belanja(
         tail_7 = open_ref.tail(7)
         rata_7_buka = float(tail_7["pemakaian_ayam"].mean()) if not tail_7.empty else 0.0
         tgl_ref_7 = str(tail_7["tanggal"].iloc[-1]) if not tail_7.empty else "-"
-        fallback_raw = round(rata_7_buka * float(sim_row["proporsi_persen"]) / 100.0 * sim_horizon, 2)
+        sim_rasio_boks = rasio_skala_potongan(sim_row, df_ss)
+        fallback_raw = round(rata_7_buka * sim_rasio_boks * sim_horizon, 2)
         rekom_fallback = max(0, math.ceil(fallback_raw + ss_val - stok_efektif))
 
         if sim_bahan == LABEL_TOTAL:
@@ -2062,7 +2077,13 @@ def tab_evaluasi(
     ss_row: pd.Series,
     sel_potongan: str,
 ) -> None:
-    prop = float(ss_row["proporsi_persen"]) / 100.0
+    prop = rasio_skala_potongan(ss_row, df_ss)
+    prop_utuh_eval = float(ss_row["proporsi_persen"])
+    lbl_prop_eval = (
+        f"Arus boks {sel_potongan} ({angka_id(prop * 100.0, 1)}% incl. fillet)"
+        if abs(prop * 100.0 - prop_utuh_eval) > 0.5
+        else f"Porsi {sel_potongan} ({angka_id(prop_utuh_eval, 1)}%)"
+    )
     porsi_dl_eval = float(df_ss.loc[df_ss["nama_bahan"] == "Dada Lembut", "proporsi_persen"].iloc[0]) / 100.0
     porsi_karkas_eval = 1.0 - 0.5 * porsi_dl_eval
 
@@ -2081,7 +2102,7 @@ def tab_evaluasi(
     kaki_nov = (
         f"~{angka_id(rf_nov * porsi_karkas_eval / POTONG_PER_EKOR_KARKAS, 1)} ekor · {angka_id(pct_hemat_nov, 1)}% lebih akurat dari baseline"
         if sel_potongan == LABEL_TOTAL
-        else f"Porsi {sel_potongan} ({angka_id(float(ss_row['proporsi_persen']), 1)}%) · {angka_id(pct_hemat_nov, 1)}% lebih akurat"
+        else f"{lbl_prop_eval} · {angka_id(pct_hemat_nov, 1)}% lebih akurat"
     )
 
     render_kpi_row([
@@ -2107,7 +2128,7 @@ def tab_evaluasi(
     ket_pot_eval = (
         "Semua potongan ayam toko"
         if sel_potongan == LABEL_TOTAL
-        else f"Perkiraan porsi ayam {sel_potongan} ({angka_id(float(ss_row['proporsi_persen']), 1)}%)"
+        else lbl_prop_eval
     )
 
     with st.container(border=True, key="ss_card_kurva_prediksi"):

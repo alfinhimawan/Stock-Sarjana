@@ -22,7 +22,7 @@ POTONG_PER_BATCH_DADA_LEMBUT = 20  # 1 batch fillet internal dapur: 10 Menthok -
 KELIPATAN_PEMBULATAN_SS = 10  # Safety stock total dibulatkan ke atas ke kelipatan 10 potong
 
 GITHUB_RAW_PROCESSED_URL = (
-    "https://raw.githubusercontent.com/alfinhimawan/Stock-Sarjana/main/data-science/data/processed"
+    "https://raw.githubusercontent.com/alfinhimawan/Stock-Sarjana/feat/ds-net-portion-recalibration/data-science/data/processed"
 )
 
 NAMA_HARI_ID = {

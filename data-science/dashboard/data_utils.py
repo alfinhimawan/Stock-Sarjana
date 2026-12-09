@@ -90,6 +90,10 @@ def hitung_parameter(df_daily: pd.DataFrame, df_stok: pd.DataFrame, df_buy: pd.D
     dl_fillet_s1 = int(bersih.loc[bersih["bahan"] == "Dada Lembut", "pemakaian_aktual_fisik"].sum()) // 2
     s1 = max(1.0, float(bersih["keluar_shift_1"].sum()) - dl_fillet_s1)
     s2 = float(bersih["keluar_shift_2"].sum())
+    s2_per_bahan: dict[str, float] = {}
+    for bahan_nm, grp_b in bersih.groupby("bahan"):
+        bs1, bs2 = float(grp_b["keluar_shift_1"].sum()), float(grp_b["keluar_shift_2"].sum())
+        s2_per_bahan[str(bahan_nm)] = bs2 / (bs1 + bs2) if (bs1 + bs2) > 0 else 0.0
     tot_dl = int(df_stok.loc[df_stok["bahan"] == "Dada Lembut", "pemakaian_aktual_fisik"].sum())
     tot_net = max(1.0, float(df_stok["pemakaian_aktual_fisik"].sum()) - (tot_dl // 2))
     tot_karkas = float(df_stok.loc[df_stok["bahan"] != "Dada Lembut", "pemakaian_aktual_fisik"].sum())
@@ -102,8 +106,20 @@ def hitung_parameter(df_daily: pd.DataFrame, df_stok: pd.DataFrame, df_buy: pd.D
         "porsi_karkas": tot_karkas / tot_net,
         "porsi_shift1": s1 / (s1 + s2),
         "porsi_shift2": s2 / (s1 + s2),
+        "porsi_shift2_per_bahan": s2_per_bahan,
         "jam_nota": f"{int(jam_nota):02d}:{int((jam_nota % 1) * 60):02d}",
     }
+
+
+def rasio_skala_potongan(ss_row: pd.Series, df_ss: pd.DataFrame) -> float:
+    """Hitung rasio laju keluar boks fisik potongan terhadap total porsi bersih toko (agar Menthok incl. fillet selaras dengan SS & ROP)."""
+    if str(ss_row["nama_bahan"]) == LABEL_TOTAL:
+        return 1.0
+    tot_rows = df_ss.loc[df_ss["nama_bahan"] == LABEL_TOTAL, "rata_rata_harian"]
+    tot_mean = float(tot_rows.iloc[0]) if not tot_rows.empty else 0.0
+    if tot_mean > 0:
+        return float(ss_row["rata_rata_harian"]) / tot_mean
+    return float(ss_row["proporsi_persen"]) / 100.0
 
 
 def lengkapi_kolom_unggahan(df_new: pd.DataFrame, rp_per_potong: float) -> pd.DataFrame:
@@ -426,7 +442,7 @@ def sidebar_filter_dan_unggah(
     df_f = df_daily[mask].copy()
 
     ss_row = df_ss[df_ss["nama_bahan"] == sel_potongan].iloc[0]
-    prop = float(ss_row["proporsi_persen"]) / 100.0
+    prop = rasio_skala_potongan(ss_row, df_ss)
     df_f["pemakaian_terfilter"] = (df_f["pemakaian_ayam"] * prop).round(1)
     df_kalender_f["pemakaian_terfilter"] = (df_kalender_f["pemakaian_ayam"] * prop).round(1)
 
@@ -447,5 +463,6 @@ def sidebar_filter_dan_unggah(
         "mode_unggah": mode_unggah,
         "n_added": n_added,
         "n_updated": n_updated,
+        "rasio_skala": prop,
     }
     return df_daily, df_f, ss_row, sel_potongan, filter_meta

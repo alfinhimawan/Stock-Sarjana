@@ -1277,7 +1277,7 @@ FROM (
 def extract_referensi_menu_dretail(raw_dir: Path | None = None) -> pd.DataFrame | None:
     """Ekstrak tabel referensi konversi menu D'Retail -> potong ayam dari sampel Sales by Item April 2024-2026 (pendukung T2)."""
     rdir = _require_raw_dir(raw_dir)
-    sbi_files = sorted(rdir.glob("Laporan_Sales_by_Item_April *.xlsx"))
+    sbi_files = sorted(rdir.glob("Laporan_Sales_by_Item_April*.xlsx"))
     if not sbi_files:
         return None
 
@@ -1293,7 +1293,8 @@ def extract_referensi_menu_dretail(raw_dir: Path | None = None) -> pd.DataFrame 
     }
     raw_items: list[dict[str, object]] = []
     for fpath in sbi_files:
-        tahun_str = fpath.stem.split()[-1]
+        m_yr = re.search(r"(20\d{2})", fpath.stem)
+        tahun_str = m_yr.group(1) if m_yr else fpath.stem.split()[-1]
         wb = openpyxl.load_workbook(fpath, data_only=True)
         rows = list(wb.active.iter_rows(values_only=True))
         wb.close()

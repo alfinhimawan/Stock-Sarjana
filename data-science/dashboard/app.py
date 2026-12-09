@@ -1705,7 +1705,13 @@ def render_kalkulator_belanja(
         pred_raw = round(pred_harian * sim_horizon, 2)
         pred_demand = math.ceil(pred_raw)
         ss_val = round(float(sim_row["safety_stock_rekomendasi"]) * mult)
-        est_shift2 = round(pred_harian * par["porsi_shift2"]) if "16.00" in waktu_hitung else 0
+        s2_map = par.get("porsi_shift2_per_bahan", {})
+        s2_ratio = (
+            float(par["porsi_shift2"])
+            if sim_bahan == LABEL_TOTAL
+            else float(s2_map.get(sim_bahan, par["porsi_shift2"]))
+        )
+        est_shift2 = round(pred_harian * s2_ratio) if "16.00" in waktu_hitung else 0
         stok_efektif = max(0, int(sim_sisa) - est_shift2)
         rekom_beli = max(0, math.ceil(pred_raw + ss_val - stok_efektif))
 

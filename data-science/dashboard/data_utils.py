@@ -83,6 +83,10 @@ def hitung_parameter(df_daily: pd.DataFrame, df_stok: pd.DataFrame, df_buy: pd.D
         total_nov = int(nov["pemakaian_ayam"].sum())
     bersih = df_stok[df_stok["tanggal"] != OUTLIER_SHIFT1]
     s1, s2 = float(bersih["keluar_shift_1"].sum()), float(bersih["keluar_shift_2"].sum())
+    s2_per_bahan: dict[str, float] = {}
+    for bahan_nm, grp_b in bersih.groupby("bahan"):
+        bs1, bs2 = float(grp_b["keluar_shift_1"].sum()), float(grp_b["keluar_shift_2"].sum())
+        s2_per_bahan[str(bahan_nm)] = bs2 / (bs1 + bs2) if (bs1 + bs2) > 0 else 0.0
     tot_stok = max(1.0, float(df_stok["pemakaian_aktual_fisik"].sum()))
     tot_karkas = float(df_stok.loc[df_stok["bahan"] != "Dada Lembut", "pemakaian_aktual_fisik"].sum())
     jam_nota = df_buy.loc[df_buy["is_ayam"] == 1, "jam_desimal"].median()
@@ -94,6 +98,7 @@ def hitung_parameter(df_daily: pd.DataFrame, df_stok: pd.DataFrame, df_buy: pd.D
         "porsi_karkas": tot_karkas / tot_stok,
         "porsi_shift1": s1 / (s1 + s2),
         "porsi_shift2": s2 / (s1 + s2),
+        "porsi_shift2_per_bahan": s2_per_bahan,
         "jam_nota": f"{int(jam_nota):02d}:{int((jam_nota % 1) * 60):02d}",
     }
 

@@ -7,14 +7,14 @@
 | Pendamping Data Science | Afzaal Mawla Syamsher Ulhaq (DS015B6Y0067) |
 | Cakupan Data | 2 Januari 2024 sampai 1 Desember 2026 (1.065 hari kalender, 861 hari buka kasir D'Retail, dan 30 hari observasi stok fisik ayam November 2026) |
 
-> **Keterangan sumber angka dalam laporan ini:**
-> Omzet (Rp) dan jumlah transaksi tahun 2024-2026 merupakan data primer kasir D'Retail. Angka pemakaian ayam aktual berasal dari perhitungan ulang stok opname 1-30 November 2026 sebesar 6.352 potong bersih (total pergerakan keluar 6 buku potongan: `5.892` potong karkas pemasok termasuk `230` `Menthok` bahan *fillet* ditambah `460` `Dada Lembut`, atau setara `6.122` porsi ayam siap jual bersih) setelah koreksi dua selisih pencatatan stok ayam buku dapur (3 November dan 23 November) serta dua masalah sel/rumus spreadsheet (14-16 November dan 26-29 November); angka ayam keluar buku mentah 6.554 potong tetap disimpan untuk audit. Untuk 1.035 hari di luar November 2026, angka pemakaian ayam merupakan estimasi terkalibrasi dari omzet D'Retail (Rp15.532,20/potong), dengan nilai 0 saat outlet tutup.
+> **Keterangan sumber angka dalam laporan ini (Cabang Rekalibrasi Porsi Bersih `feat/ds-net-portion-recalibration`):**
+> Omzet (Rp) dan jumlah transaksi tahun 2024-2026 merupakan data primer kasir D'Retail. Angka pemakaian ayam aktual berasal dari perhitungan ulang stok opname 1-30 November 2026 sebesar **6.122 porsi ayam siap jual bersih** (berasal dari total pergerakan keluar 6 buku `6.352` potong dikurangi `230` potong `Menthok` yang di-*fillet* internal menjadi `460` potong `Dada Lembut`, dengan konsumsi karkas pemasok `5.892` potong) setelah koreksi dua selisih pencatatan stok ayam buku dapur (3 November dan 23 November) serta dua masalah sel/rumus spreadsheet (14-16 November dan 26-29 November); angka ayam keluar buku mentah 6.554 potong tetap disimpan untuk audit. Untuk 1.035 hari di luar November 2026, angka pemakaian ayam merupakan estimasi terkalibrasi dari omzet D'Retail (**Rp16.115,74/porsi**), dengan nilai 0 saat outlet tutup.
 
 ## 1. Kalibrasi Omzet Kasir ke Pemakaian Ayam
 
-Laporan Summary Sales D'Retail mencatat penjualan harian dalam rupiah (`Omset` dan `Average Sales`), sedangkan dapur menghitung persediaan dalam satuan potong ayam. Untuk menjembatani kedua satuan tersebut, kami menghitung faktor konversi dari 25 hari buka November 2026 yang memiliki data kasir dan stok dapur sekaligus, yakni total omzet Rp98.660.550 dan pemakaian ayam bersih 6.352 potong.
+Laporan Summary Sales D'Retail mencatat penjualan harian dalam rupiah (`Omset` dan `Average Sales`), sedangkan dapur menghitung persediaan dalam satuan potong ayam. Untuk menjembatani kedua satuan tersebut, kami menghitung faktor konversi dari 25 hari buka November 2026 yang memiliki data kasir dan stok dapur sekaligus, yakni total omzet Rp98.660.550 dan **6.122 porsi ayam siap jual bersih** (tanpa hitungan ganda `230` potong `Menthok` bahan *fillet* `Dada Lembut`).
 
-Korelasi Pearson antara omzet kasir dan pemakaian ayam bersih mencapai r = 0,9953 (R² = 99,07%). Sebagai pembanding, jika memakai kolom keluar buku dapur sebelum dibersihkan, korelasinya turun ke r = 0,9006 akibat gangguan salah tulis. Pembagian total omzet dengan total potong ayam terpakai menghasilkan faktor konversi Rp15.532,20 per potong ayam yang sudah mencerminkan harga paket nasi, sambal, saus, dan menu pendamping rata-rata dalam satu struk. Pengujian balik faktor ini pada 25 hari buka November 2026 menghasilkan MAE 5,32 potong/hari dan MAPE 2,37%. Sebagai catatan sensitivitas metode pasca-konfirmasi *fillet* internal `10 Menthok -> 20 Dada Lembut` (8 Desember 2026), apabila 230 potong `Menthok` yang di-*fillet* dikeluarkan dari penjumlahan 6 buku (sehingga target menjadi `6.122` porsi siap jual bersih), kalibrasi meningkat menjadi Rp16.115,74/porsi dengan korelasi lebih rapat (`r = 0,9966`; MAE `4,28`; MAPE `1,89%`). Basis `6.352` tetap dipertahankan pada kontrak dataset lintas tim agar selaras 100% dengan agregasi 6 potongan (`SUM(stock_out_items)`) pada *view* `v_daily_usage_unified` di `core-api`, dan nilai `Safety Stock` total tetap invarian di `100` potong di kedua basis.
+Korelasi Pearson antara omzet kasir dan porsi siap jual bersih mencapai **r = 0,9966 (R² = 99,32%)**, lebih rapat dibanding basis penjumlahan mentah 6 buku `6.352` potong (`r = 0,9953`; `Rp15.532,20/potong`; MAE `5,32`; MAPE `2,37%`) maupun kolom keluar buku dapur sebelum dibersihkan (`r = 0,9006`). Pembagian total omzet dengan 6.122 porsi siap jual bersih menghasilkan faktor konversi **Rp16.115,74 per porsi ayam** yang sudah mencerminkan harga paket nasi, sambal, saus, dan menu pendamping rata-rata dalam satu struk. Pengujian balik faktor ini pada 25 hari buka November 2026 menghasilkan **MAE 4,28 porsi/hari** dan **MAPE 1,89%** (turun 20% dibanding basis `6.352`).
 
 ![Kalibrasi Omset ke Potong Ayam](../reports/figures/06_kalibrasi_omzet_ke_potong_ayam.png)
 
@@ -26,13 +26,13 @@ Korelasi Pearson antara omzet kasir dan pemakaian ayam bersih mencapai r = 0,995
 
 Kebutuhan ayam harian AGS pada 2026 turun cukup tajam dibandingkan dua tahun sebelumnya, seiring penurunan omzet dan jumlah transaksi harian di kasir.
 
-| Tahun | Hari Buka | Total Omzet Kasir (Rp) | Rata-rata Omzet / Hari Buka (Rp) | Total Pemakaian Ayam (Potong) | Rata-rata Pemakaian Ayam / Hari Buka (Potong) | Total Transaksi Kasir |
+| Tahun | Hari Buka | Total Omzet Kasir (Rp) | Rata-rata Omzet / Hari Buka (Rp) | Total Pemakaian Ayam (Porsi) | Rata-rata Pemakaian Ayam / Hari Buka (Porsi) | Total Transaksi Kasir |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **2024** | 301 | 1.247.964.915 | 4.146.063 | 80.340 (estimasi) | **266,9** | 63.945 |
-| **2025** | 301 | 1.073.373.250 | 3.566.024 | 69.110 (estimasi) | **229,6** | 55.113 |
-| **2026 (s.d. 1 Des)** | 259 | 813.612.505 | 3.141.361 | 52.381 (estimasi + 6.352 aktual Nov) | **202,2** | 44.511 |
+| **2024** | 301 | 1.247.964.915 | 4.146.063 | 77.436 (estimasi) | **257,3** | 63.945 |
+| **2025** | 301 | 1.073.373.250 | 3.566.024 | 66.609 (estimasi) | **221,3** | 55.113 |
+| **2026 (s.d. 1 Des)** | 259 | 813.612.505 | 3.141.361 | 50.487 (estimasi + 6.122 aktual Nov) | **194,9** | 44.511 |
 
-Rata-rata pemakaian ayam per hari buka pada 2026 tercatat 202,2 potong, turun 11,9% dari 2025 (229,6 potong) dan turun 24,2% dibandingkan 2024 (266,9 potong, setelah turun 14,0% dari 2024 ke 2025). Dalam wawancara, pengelola menyebutkan bahwa penutupan akses gerbang kampus di dekat lokasi outlet mulai pertengahan 2026 ikut mengurangi arus pembeli harian.
+Rata-rata pemakaian ayam per hari buka pada 2026 tercatat 194,9 porsi, turun 11,9% dari 2025 (221,3 porsi) dan turun 24,2% dibandingkan 2024 (257,3 porsi, setelah turun 14,0% dari 2024 ke 2025). Dalam wawancara, pengelola menyebutkan bahwa penutupan akses gerbang kampus di dekat lokasi outlet mulai pertengahan 2026 ikut mengurangi arus pembeli harian.
 
 Pola hari buka juga berubah pada pertengahan 2026. Outlet masih buka pada Sabtu 6 Juni 2026, lalu tutup setiap Sabtu selama 18 minggu berturut-turut pada 13 Juni-10 Oktober 2026, sebelum kembali buka rutin mulai Sabtu 17 Oktober 2026. Konfirmasi pengelola pada 8 Desember 2026 memastikan bahwa penutupan hari Sabtu tersebut merupakan kebijakan efisiensi beban operasional (penyesuaian pembelian bahan baku ayam, gaji karyawan, dan biaya operasional demi menjaga margin) menyusul turunnya arus konsumen akibat penutupan akses pintu masuk kampus. Jumlah hari tutup di luar hari Minggu pun bertambah dari 13 hari pada 2024 dan 12 hari pada 2025 menjadi 28 hari pada 2026.
 
@@ -44,22 +44,22 @@ Temuan ini menunjukkan bahwa koordinator perlu menyesuaikan patokan pesanan ayam
 
 **Pertanyaan:** Pada hari dan shift apa kebutuhan ayam harian AGS paling banyak dan paling sedikit, dan berapa rata-rata kebutuhan ayam harian AGS saat PKKMB, libur semester, dan Ramadhan dibandingkan saat kuliah aktif?
 
-Sepanjang 2024-2026, AGS tutup rutin setiap hari Minggu (hanya pernah tercatat buka satu kali), sehingga aplikasi dan model forecasting mengunci prediksi pemakaian ayam hari Minggu sebesar 0 potong. Di antara enam hari operasional, Senin merupakan hari paling ramai dengan rata-rata pemakaian ayam 261,4 potong untuk gabungan 2024-2026 dan 228,5 potong sepanjang 2026. Rata-rata permintaan ayam Selasa hingga Kamis bertahan di kisaran 211-222 potong pada 2026, lalu melandai pada Jumat (176,5 potong) dan mencapai titik terendah pada Sabtu (138,5 potong).
+Sepanjang 2024-2026, AGS tutup rutin setiap hari Minggu (hanya pernah tercatat buka satu kali), sehingga aplikasi dan model forecasting mengunci prediksi pemakaian ayam hari Minggu sebesar 0 potong. Di antara enam hari operasional, Senin merupakan hari paling ramai dengan rata-rata pemakaian ayam 252,0 porsi untuk gabungan 2024-2026 dan 220,6 porsi sepanjang 2026. Rata-rata permintaan ayam Selasa hingga Kamis bertahan di kisaran 203,5-214,2 porsi pada 2026, lalu melandai pada Jumat (170,0 porsi) dan mencapai titik terendah pada Sabtu (133,2 porsi).
 
-Pembagian per shift dari 24 hari buka November 2026 yang bersih (tanpa outlier kertas 3 November) memperlihatkan bahwa sebagian besar pemakaian ayam harian terjadi pada Shift 1 (pagi-siang). Sebanyak 4.616 potong atau 76,0% pemakaian ayam harian habis pada Shift 1 (rata-rata pemakaian ayam 192 potong/hari), sedangkan Shift 2 (sore-malam) memakai 1.459 potong atau 24,0% (rata-rata pemakaian ayam 61 potong/hari). Artinya, ketersediaan stok ayam paling kritis berada pada pagi hari sebelum Shift 1 dimulai dan menjelang hari Senin. Porsi Shift 1 sebesar 76,0% ini menjadi dasar perhitungan batas stok ayam pagi (`ROP Pagi`) pada PB4.
+Pembagian per shift dari 24 hari buka November 2026 yang bersih (tanpa outlier kertas 3 November, dengan koreksi anomali Shift 1 `Dada Lembut` 23 November, dan tanpa hitungan ganda 220 `Menthok` bahan *fillet*) memperlihatkan bahwa sebagian besar pemakaian ayam harian terjadi pada Shift 1 (pagi-siang). Sebanyak 4.376 porsi atau **75,0%** pemakaian ayam harian habis pada Shift 1 (rata-rata 182 porsi/hari), sedangkan Shift 2 (sore-malam) memakai 1.459 porsi atau **25,0%** (rata-rata 61 porsi/hari). Artinya, ketersediaan stok ayam paling kritis berada pada pagi hari sebelum Shift 1 dimulai dan menjelang hari Senin. Porsi Shift 1 sebesar 75,0% ini menjadi dasar perhitungan batas stok ayam pagi (`ROP Pagi`) pada PB4.
 
 ![Pola Hari dan Shift Pemakaian Ayam](../reports/figures/02_pola_hari_dan_shift_pemakaian_ayam.png)
 
 Untuk mengukur dampak kalender kampus, seluruh 861 hari buka (836 hari estimasi terkalibrasi dan 25 hari catatan dapur November 2026) kami petakan ke tanggal resmi SK Rektor Kalender Akademik UNY dan SKB 3 Menteri untuk Ramadhan serta Idul Fitri.
 
-| Periode Akademik UNY | Hari Buka | Rata-rata Pemakaian Ayam / Hari (Potong) | Median Pemakaian Ayam (Potong) | Simpangan Baku (Potong) | Faktor Skala vs Kuliah Aktif |
+| Periode Akademik UNY | Hari Buka | Rata-rata Pemakaian Ayam / Hari (Porsi) | Median Pemakaian Ayam (Porsi) | Simpangan Baku (Porsi) | Faktor Skala vs Kuliah Aktif |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **PKKMB & Awal Semester Gasal** | 53 | 330,1 | 342,0 | 106,6 | **1,13x** |
-| **Kuliah Aktif Reguler** | 468 | 290,9 | 298,5 | 85,4 | **1,00x (pembanding)** |
-| **Libur Semester** | 269 | 148,4 | 135,0 | 59,5 | **0,51x** |
-| **Ramadhan & Syawal Awal** | 71 | 116,8 | 117,0 | 43,0 | **0,40x** |
+| **PKKMB & Awal Semester Gasal** | 53 | 318,2 | 329,0 | 102,6 | **1,13x** |
+| **Kuliah Aktif Reguler** | 468 | 280,4 | 288,0 | 82,4 | **1,00x (pembanding)** |
+| **Libur Semester** | 269 | 143,0 | 130,0 | 57,3 | **0,51x** |
+| **Ramadhan & Syawal Awal** | 71 | 112,5 | 113,0 | 41,5 | **0,40x** |
 
-Dibandingkan masa kuliah aktif (290,9 potong/hari), rata-rata kebutuhan ayam harian AGS selama PKKMB hingga dua pekan awal semester gasal naik ke 330,1 potong/hari (1,13x). Sebaliknya, rata-rata permintaan ayam harian turun sekitar setengahnya saat libur semester menjadi 148,4 potong/hari (0,51x), dan turun lebih dalam saat Ramadhan serta Syawal awal menjadi 116,8 potong/hari (0,40x). Agar koordinator mudah menyesuaikan cadangan stok ayam saat pergantian masa kampus, kami menyimpan faktor pengali `1,13` untuk masa PKKMB dan `0,49` untuk gabungan masa sepi (libur semester + Ramadhan, 340 hari buka) di dalam tabel parameter *safety stock*.
+Dibandingkan masa kuliah aktif (280,4 porsi/hari), rata-rata kebutuhan ayam harian AGS selama PKKMB hingga dua pekan awal semester gasal naik ke 318,2 porsi/hari (1,13x). Sebaliknya, rata-rata permintaan ayam harian turun sekitar setengahnya saat libur semester menjadi 143,0 porsi/hari (0,51x), dan turun lebih dalam saat Ramadhan serta Syawal awal menjadi 112,5 porsi/hari (0,40x). Agar koordinator mudah menyesuaikan cadangan stok ayam saat pergantian masa kampus, kami menyimpan faktor pengali `1,13` untuk masa PKKMB dan `0,49` untuk gabungan masa sepi (libur semester + Ramadhan, 340 hari buka, rata-rata 136,6 porsi/hari) di dalam tabel parameter *safety stock*.
 
 ![Dampak Kalender Akademik UNY terhadap Pemakaian Ayam](../reports/figures/03_dampak_kalender_akademik_uny.png)
 
@@ -84,9 +84,9 @@ Karena ekspor kasir per menu (*Sales by Item*) yang tersedia baru berupa sampel 
 
 ### Temuan Pendukung: Komposisi Pemakaian Enam Potongan Ayam dan Pola Kiriman Ayam Pemasok
 
-Sebagai pijakan sebelum menghitung *safety stock* per potongan pada PB4, kami membandingkan proporsi pemakaian ayam aktual keenam potongan selama November 2026 (6.352 potong) terhadap 145 baris pembelian ayam di `Data Pembelian Ayam.xlsx` (setelah 17 baris `Tahu` dikeluarkan).
+Sebagai pijakan sebelum menghitung *safety stock* per potongan pada PB4, kami membandingkan proporsi porsi siap jual bersih keenam potongan selama November 2026 (`6.122` porsi, dari total pergerakan 6 buku `6.352` potong dikurangi `230` `Menthok` bahan *fillet*) terhadap 145 baris catatan masuk ayam di `Data Pembelian Ayam.xlsx` (setelah 17 baris `Tahu` dikeluarkan).
 
-Empat potongan karkas utama terpakai hampir merata di kisaran 20,48%-20,72%, yakni Paha Bawah 1.316 potong (20,72%), Paha Atas 1.312 potong (20,65%), Dada Tulang 1.308 potong (20,59%), dan Sayap 1.301 potong (20,48%). Menthok menyumbang 655 potong (10,31%) dan Dada Lembut 460 potong (7,24%), dengan pola pemakaian Dada Lembut yang konsisten habis 20 potong (1 batch *fillet*) pada 23 hari dan 0 potong pada 7 hari sisanya.
+Pada basis 6.122 porsi siap jual bersih, empat potongan karkas utama menyumbang hampir merata di kisaran 21,25%-21,50%, yakni Paha Bawah `1.316` porsi (`21,50%`), Paha Atas `1.312` porsi (`21,43%`), Dada Tulang `1.308` porsi (`21,37%`), dan Sayap `1.301` porsi (`21,25%`). Sementara itu, `Menthok` yang digoreng utuh berjumlah `425` porsi (`6,94%`, dari `655` keluar boks dikurangi `230` bahan *fillet*) dan `Dada Lembut` menyumbang `460` porsi (`7,51%`), dengan pola konsisten habis 20 potong (1 batch *fillet*) pada 23 hari dan 0 potong pada 7 hari sisanya.
 
 Pada catatan stok masuk, seluruh 24 hari kiriman karkas dari pemasok selalu mengikuti rasio Dada Tulang : Paha Atas : Paha Bawah : Sayap : Menthok = 2 : 2 : 2 : 2 : 1, sedangkan seluruh 25 baris `Dada Lembut` selalu tercatat masuk sebanyak 20 potong per batch. Sebagai contoh, kiriman 270 potong karkas selalu terbagi menjadi 60 Dada Tulang, 60 Paha Atas, 60 Paha Bawah, 60 Sayap, dan 30 Menthok, sehingga satu ekor karkas setara dengan **9 potong ayam**. Konversi **1 ekor karkas = 9 potong** ini sesuai dengan tiga faktur penjualan PT. Saliman Riyanto Raharjo tanggal 3, 4, dan 7 Desember 2026 yang mencantumkan item `AYAM POTONG 9 SARJANA BEKU` (kode `APK94`). Setiap faktur mencatat kemasan 20 ekor (180 potong karkas) dengan penagihan menurut berat timbangan 19,36 sampai 20,50 kg pada harga Rp34.000 sampai Rp36.000/kg, atau Rp696.960 sampai Rp715.400 per 20 ekor. Konfirmasi pengelola pada 8 Desember 2026 juga meluruskan asal-usul `Dada Lembut`: bagian ini **dibuat sendiri setiap hari di dapur** dengan mem-*fillet* stok `Menthok` pada rasio **10 potong `Menthok` menghasilkan 20 potong `Dada Lembut`** (tidak dibeli terpisah dari pemasok; di kasir D'Retail `Dada Lembut` tetap dicatat pada menu `Dada Lembut`, sedangkan sisa `Menthok` utuh yang tidak di-*fillet* masuk ke menu `Dada`).
 
@@ -104,19 +104,19 @@ Kami menghitung *safety stock* dari simpangan baku pemakaian ayam aktual selama 
 
 $$\text{Safety Stock} = \lceil Z \times \sigma_{\text{harian}} \times \sqrt{L} \rceil$$
 
-| Potongan Ayam | Proporsi Pemakaian Ayam | Rata-rata Pemakaian Ayam / Hari | Safety Stock Statistik | **Batas Stok Ayam Minimum (W10)** | **Batas Stok Ayam Pagi (ROP)** | Rata-rata Sisa Stok Ayam Malam (Nov 2026) |
+| Potongan Ayam | Proporsi Porsi Bersih (`6.122`) | Rata-rata Keluar Boks / Hari | Safety Stock Statistik | **Batas Stok Ayam Minimum (W10)** | **Batas Stok Ayam Pagi (ROP)** | Rata-rata Sisa Stok Ayam Malam (Nov 2026) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Semua Potongan (Total)** | 100% | 254,1 | 98 | **100** | **269** | **338,4** |
-| Dada Tulang | 20,6% | 52,3 | 23 | **23** | 56 | 70,1 |
-| Paha Atas | 20,7% | 52,5 | 22 | **22** | 55 | 68,7 |
-| Paha Bawah | 20,7% | 52,6 | 23 | **23** | 59 | 71,5 |
-| Sayap | 20,5% | 52,0 | 21 | **21** | 57 | 69,2 |
-| Menthok | 10,3% | 26,2 | 13 | **13** | 29 | 38,8 |
-| Dada Lembut | 7,2% | 18,4 | 10 | **10** | 26 | 20,0 |
+| **Semua Potongan (Total Bersih)** | 100% | 244,9 | 97 | **100** | **257** | **338,4** |
+| Dada Tulang | 21,4% | 52,3 | 23 | **23** | 56 | 70,1 |
+| Paha Atas | 21,4% | 52,5 | 22 | **22** | 55 | 68,7 |
+| Paha Bawah | 21,5% | 52,6 | 23 | **23** | 59 | 71,5 |
+| Sayap | 21,3% | 52,0 | 21 | **21** | 57 | 69,2 |
+| Menthok *(boks fisik incl. fillet)* | 6,9% *(utuh)* | 26,2 | 13 | **13** | 29 | 38,8 |
+| Dada Lembut | 7,5% | 18,4 | 10 | **10** | 28 | 20,0 |
 
-Seluruh angka dinyatakan dalam satuan potong. Hasil statistik *safety stock* total sebesar 98 potong dibulatkan ke atas ke kelipatan 10 menjadi **100 potong** agar mudah diingat dan dipantau koordinator. Karena simpangan baku total dan simpangan baku tiap potongan ayam dihitung sendiri-sendiri dari deretnya masing-masing, penjumlahan rincian enam potongan (23 + 22 + 23 + 21 + 13 + 10 = 112 potong) tidak dipakai untuk menggantikan ambang total; sistem W10 memakai 100 potong untuk peringatan stok ayam gabungan dan angka pada baris masing-masing untuk peringatan per potongan ayam.
+Seluruh angka dinyatakan dalam satuan potong/porsi. Hasil statistik *safety stock* total sebesar 97 potong dibulatkan ke atas ke kelipatan 10 menjadi **100 potong** (terbukti invarian terhadap basis `6.352` maupun `5.892` karkas). Untuk 6 baris per potongan, *safety stock* (`23/22/23/21/13/10`, jumlah 112 potong) dihitung dari simpangan baku keluar fisik tiap boks kulkas agar peringatan per boks tetap aman (termasuk boks `Menthok` yang memasok goreng utuh sekaligus bahan *fillet* `Dada Lembut`).
 
-Batas stok ayam pagi (`ROP Pagi`) dihitung dari kebutuhan ayam Shift 1 bersih (tanpa outlier 3 November) memakai rumus `rata-rata keluar Shift 1 + Z × std keluar Shift 1`, menghasilkan **269 potong** untuk total (jumlah rincian per potongan 282 potong). Ambang ini memastikan dapur aman melayani Shift 1 pagi hingga puncak makan siang pukul 11.30-14.00 WIB seandainya kurir pemasok ayam baru tiba mendekati pukul 12.00 WIB. Sebagai catatan audit sensitivitas, apabila baris anomali `Dada Lembut` tanggal `23 November` (`keluar_shift_1 = 20`, fisik `0`) ikut dikeluarkan dari perhitungan Shift 1, porsi Shift 1 bergeser tipis dari `76,0%` menjadi `75,9%` dan `ROP Pagi` total menjadi `267` potong (atau `257` potong pada basis porsi siap jual bersih `6.122`); nilai `269` potong tetap dipertahankan pada parameter SQL sebagai batas aman konservatif.
+Batas stok ayam pagi (`ROP Pagi`) total dihitung dari kebutuhan Shift 1 porsi siap jual bersih (tanpa outlier 3 November, koreksi anomali Shift 1 `Dada Lembut` 23 November, dan tanpa hitungan ganda `Menthok` bahan *fillet*) memakai rumus `rata-rata keluar Shift 1 + Z × std keluar Shift 1`, menghasilkan **257 potong** untuk total (jumlah rincian fisik per boks 284 potong, termasuk `Dada Lembut` 28 potong). Ambang ini memastikan dapur aman melayani Shift 1 pagi hingga puncak makan siang pukul 11.30-14.00 WIB seandainya kurir pemasok ayam baru tiba mendekati pukul 12.00 WIB.
 
 Selama November 2026, rata-rata sisa stok ayam akhir malam AGS tercatat **338,4 potong**, terdiri atas 318,4 potong karkas (sekitar 35,4 ekor) dan 20,0 potong Dada Lembut. Sisa stok ayam malam ini mencapai **3,38 kali** *safety stock* total 100 potong. Pada tiap potongan karkas, sisa stok ayam malam berkisar 38,8 sampai 71,5 potong (sekitar tiga kali batas minimumnya), sedangkan Dada Lembut rata-rata tersisa 20,0 potong (dua kali batas minimumnya). Pola ketidakseimbangan sebelum adanya kendali stok harian juga tampak pada berkas `SO AGS OKTOBER 2026.xlsx` (4 titik SO mingguan tanggal 7, 14, 21, dan 30 Oktober 2026): total stok fisik 5 potongan karkas sempat anjlok ke **40 potong** pada SO 1 (dengan `Dada Tulang` dan `Paha Atas` habis `0 potong`), lalu melonjak tinggi ke **390 potong** (SO 2), **427 potong** (SO 3), hingga **486 potong** pada SO 4 (`4,86 kali` *safety stock* 100 potong).
 
@@ -128,10 +128,10 @@ Dari hasil PB4, kami menetapkan empat panduan operasional bagi aplikasi StokSarj
 
 1. **Ambang peringatan stok ayam minimum (W10):** gunakan default 100 potong untuk stok ayam total dan 23/22/23/21/13/10 potong per potongan ayam. Saat memasuki masa PKKMB, koordinator dapat menyesuaikan ambang dengan pengali `1,13` (menjadi 113 potong), sedangkan saat libur semester atau Ramadhan dengan pengali `0,49` (menjadi 49 potong) sebagaimana tersimpan di `rekomendasi_safety_stock.csv`.
 2. **Penurunan stok ayam mengendap malam hari:** arahkan sisa stok ayam akhir malam mendekati kisaran *safety stock* 100 potong agar modal belanja ayam harian tidak tertahan di kisaran 338,4 potong seperti pada November 2026.
-3. **Kesiapan stok ayam sebelum buka pagi:** jaga posisi stok awal ayam pagi minimal di sekitar `ROP Pagi` 269 potong agar operasional Shift 1 aman sampai kiriman ayam dari pemasok tiba pukul 10.00-12.00 WIB.
+3. **Kesiapan stok ayam sebelum buka pagi:** jaga posisi stok awal ayam pagi minimal di sekitar `ROP Pagi` 257 potong agar operasional Shift 1 aman sampai kiriman ayam dari pemasok tiba pukul 10.00-12.00 WIB.
 4. **Rumus rekomendasi jumlah beli ayam harian (W11):**
    $$\text{Jumlah Beli Ayam} = \max\Big(0,\; \lceil \text{Prediksi Pemakaian Ayam} + \text{Safety Stock} - \text{Sisa Stok Ayam Saat Ini} \rceil\Big)$$
-   Apabila koordinator menghitung pesanan ayam setelah outlet tutup pukul 20.00 WIB, `Sisa Stok Ayam Saat Ini` langsung memakai posisi stok ayam akhir malam. Apabila pesanan ayam dihitung pukul 16.00 WIB sebelum Shift 2 berjalan, kurangi dulu sisa stok ayam sore itu dengan estimasi pemakaian ayam Shift 2 (sekitar 24% kebutuhan ayam harian atau ~61 potong) supaya kiriman ayam H+1 tidak kurang.
+   Apabila koordinator menghitung pesanan ayam setelah outlet tutup pukul 20.00 WIB, `Sisa Stok Ayam Saat Ini` langsung memakai posisi stok ayam akhir malam. Apabila pesanan ayam dihitung pukul 16.00 WIB sebelum Shift 2 berjalan, kurangi dulu sisa stok ayam sore itu dengan estimasi pemakaian ayam Shift 2 (sekitar 25% kebutuhan ayam harian atau ~61 porsi) supaya kiriman ayam H+1 tidak kurang. Untuk menerjemahkan hasil porsi siap jual bersih ke pesanan ekor pemasok (`AYAM POTONG 9`), kurangi setengah porsi `Dada Lembut` (`0,5 × 7,51%`) lalu bagi `9` (`(rekom_beli - 0,5 × beli_dl) / 9`).
 
 ![Rekomendasi Safety Stock per Potongan Ayam](../reports/figures/07_rekomendasi_safety_stock_per_potongan.png)
 
@@ -143,14 +143,14 @@ Pembagian data dilakukan berurutan menurut waktu (`train`, `val`, `test`) agar b
 
 | Model / Baseline | MAE Data Uji (62 hari, Okt-Des 2026) | RMSE Data Uji | MAE Nov Aktual (30 hari) | RMSE Nov Aktual | Prediksi Min |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| Fallback rata-rata 7 hari buka terakhir (cadangan W11) | 49,91 | 82,10 | 36,71 | 52,35 | 0,0 |
-| Baseline hari dalam seminggu (rata-rata data latih) | 57,93 | 76,02 | 38,87 | 47,04 | 0,0 |
-| **Baseline DOW 28 hari terakhir (terkuat)** | **29,31** | **44,65** | **20,93** | **28,84** | 0,0 |
-| Random Forest tanpa fitur kalender | 29,33 | 43,62 | 22,32 | 30,33 | 0,0 |
-| **Random Forest dengan fitur kalender dan penutupan gerbang** | **26,32** | **41,95** | **16,49** | **23,46** | 0,0 |
+| Fallback rata-rata 7 hari buka terakhir (cadangan W11) | 48,71 | 79,64 | 36,41 | 51,96 | 0,0 |
+| Baseline hari dalam seminggu (rata-rata data latih) | 56,23 | 73,65 | 38,17 | 46,36 | 0,0 |
+| **Baseline DOW 28 hari terakhir (terkuat)** | **28,55** | **43,21** | **20,65** | **28,19** | 0,0 |
+| Random Forest tanpa fitur kalender | 28,65 | 42,31 | 22,16 | 29,58 | 0,0 |
+| **Random Forest dengan fitur kalender dan penutupan gerbang** | **25,51** | **40,64** | **15,57** | **21,00** | 0,0 |
 
-Penambahan fitur kalender akademik UNY dan penanda periode pasca-penutupan gerbang menurunkan selisih prediksi pemakaian ayam di kedua segmen uji. Pada data uji penuh 62 hari yang mencakup masa transisi kembalinya jadwal buka hari Sabtu pada pertengahan Oktober 2026, MAE Random Forest turun dari 29,33 menjadi 26,32 dan lebih akurat dibanding baseline terkuat (29,31).
+Penambahan fitur kalender akademik UNY dan penanda periode pasca-penutupan gerbang menurunkan selisih prediksi pemakaian ayam di kedua segmen uji. Pada data uji penuh 62 hari yang mencakup masa transisi kembalinya jadwal buka hari Sabtu pada pertengahan Oktober 2026, MAE Random Forest turun dari 28,65 menjadi 25,51 dan lebih akurat dibanding baseline terkuat (28,55).
 
-Pada segmen fisik aktual November 2026 (30 hari) yang jadwal bukanya stabil, Random Forest dengan 21 fitur mencatat MAE 16,49 (unggul 4,44 potong/hari dari baseline terkuat 20,93). Mengingat selisih MAE pada rentang uji 62 hari hanya 2,99 potong/hari, `Baseline DOW 28 hari terakhir` tetap merupakan pembanding sederhana yang kompetitif. Seluruh konfigurasi juga lolos uji kewajaran prediksi pemakaian ayam tanpa nilai negatif (`prediksi_minimum = 0,0`) dan selalu memprediksi 0 potong pada hari Minggu.
+Pada segmen fisik aktual November 2026 (30 hari) yang jadwal bukanya stabil, Random Forest dengan 21 fitur mencatat **MAE 15,57** dan **RMSE 21,00** (unggul 5,08 porsi/hari dari baseline terkuat 20,65, dan lebih rendah dibanding MAE 16,49 pada basis 6 buku `6.352`). Mengingat selisih MAE pada rentang uji 62 hari sebesar 3,04 porsi/hari, `Baseline DOW 28 hari terakhir` tetap merupakan pembanding sederhana yang kompetitif. Seluruh konfigurasi juga lolos uji kewajaran prediksi pemakaian ayam tanpa nilai negatif (`prediksi_minimum = 0,0`) dan selalu memprediksi 0 potong pada hari Minggu.
 
 ![Evaluasi Prediksi Pemakaian Ayam pada Data Uji](../reports/figures/08_evaluasi_baseline_vs_forecasting_test.png)

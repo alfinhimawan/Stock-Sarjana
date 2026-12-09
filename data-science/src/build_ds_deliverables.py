@@ -8,7 +8,7 @@ Tahapan yang dijalankan secara deterministik & reproducible:
    - Ekstraksi Laporan Summary Sales D'Retail (2024, 2025, 2026)
    - Ekstraksi 6 PDF Laporan Stok Bulanan Aktual (November 2026) & audit bug spreadsheet manual
    - Ekstraksi Data Pembelian Ayam.xlsx (memisahkan item non-ayam 'Tahu')
-2. Kalibrasi Omset -> Potong Ayam (r = 0.9953, MAPE = 2.37%) & Konstruksi Grid Harian 1.065 Hari
+2. Kalibrasi Omset -> Porsi Siap Jual Bersih (6.122 porsi tanpa hitungan ganda 230 Menthok bahan fillet; r = 0.9966, MAPE = 1.89%) & Konstruksi Grid Harian 1.065 Hari
 3. Validasi & Rekonsiliasi Bulanan (< 1% diff vs D'Retail TOTAL & 0 diff vs PDF Rekap)
 4. Feature Engineering Kalender Akademik UNY, Penanda Penutupan Gerbang, & Fitur Lag/Rolling (Zero Data Leakage)
 5. Perhitungan Safety Stock & Reorder Point (Total, Per 6 Potongan, & Skala Periode Akademik)
@@ -449,8 +449,13 @@ def build_daily_dataset(
     df_stok: pd.DataFrame,
     df_pembelian: pd.DataFrame,
 ) -> tuple[pd.DataFrame, dict]:
-    """Bangun dataset harian lengkap 2024-01-02 s.d. 2026-12-01 tanpa kebocoran data."""
-    # Agregasi stok Nov 2026 per hari
+    """Bangun dataset harian lengkap 2024-01-02 s.d. 2026-12-01 (basis porsi siap jual bersih 6.122)."""
+    # Agregasi stok Nov 2026 per hari (kurangi 0,5 x Dada Lembut agar 230 Menthok bahan fillet tidak terhitung ganda)
+    dl_fillet_menthok = (
+        df_stok[df_stok["bahan"] == "Dada Lembut"]
+        .set_index("tanggal")["pemakaian_aktual_fisik"]
+        .floordiv(2)
+    )
     daily_stok = df_stok.groupby("tanggal", as_index=False).agg(
         stok_awal_aktual=("stok_awal_bersih", "sum"),
         masuk_sup_lo=("masuk_sup_lo", "sum"),
@@ -460,6 +465,10 @@ def build_daily_dataset(
         stok_akhir_fisik=("stok_akhir_fisik_bersih", "sum"),
         pemakaian_aktual_fisik=("pemakaian_aktual_fisik", "sum"),
         selisih_so_dilaporkan=("selisih_so_raw", lambda s: s.sum() if s.notna().any() else np.nan),
+    )
+    daily_stok["pemakaian_aktual_fisik"] = (
+        daily_stok["pemakaian_aktual_fisik"]
+        - daily_stok["tanggal"].map(dl_fillet_menthok).fillna(0).astype(int)
     )
 
     # Agregasi pembelian supplier ayam (exclude Tahu)
@@ -584,28 +593,43 @@ def faktor_skala_periode(df: pd.DataFrame) -> tuple[float, float]:
 def compute_safety_stock(
     df_stok: pd.DataFrame, faktor_pkkmb: float = 1.13, faktor_libur_ramadhan: float = 0.49
 ) -> pd.DataFrame:
-    """Hitung Safety Stock (95% SL) dan Reorder Point (ROP) total & per 6 potongan ayam."""
+    """Hitung Safety Stock (95% SL) dan Reorder Point (ROP) total (basis porsi bersih 6.122) & per 6 potongan ayam."""
     open_dates = df_stok.groupby("tanggal")["keluar_buku"].sum()
     open_dates = open_dates[open_dates > 0].index
     op = df_stok[df_stok["tanggal"].isin(open_dates)].copy()
 
-    # Hitung agregat harian terbuka
-    daily = op.groupby("tanggal", as_index=False).agg(
+    # Koreksi anomali Shift 1 Dada Lembut 23 Nov (tercatat keluar 20, fisik 0) & hilangkan 0,5 x DL dari agregat total
+    op_s1_fix = op.copy()
+    mask_dl23 = (op_s1_fix["tanggal"] == "2026-11-23") & (op_s1_fix["bahan"] == "Dada Lembut")
+    op_s1_fix.loc[mask_dl23, "keluar_shift_1"] = 0
+
+    dl_fillet_menthok = (
+        op[op["bahan"] == "Dada Lembut"]
+        .set_index("tanggal")["pemakaian_aktual_fisik"]
+        .floordiv(2)
+    )
+
+    # Hitung agregat harian terbuka pada basis porsi siap jual bersih (6.122)
+    daily = op_s1_fix.groupby("tanggal", as_index=False).agg(
         pemakaian_aktual_fisik=("pemakaian_aktual_fisik", "sum"),
         keluar_shift_1=("keluar_shift_1", "sum"),
         stok_akhir_fisik_bersih=("stok_akhir_fisik_bersih", "sum"),
     )
-    # Shift 1 bersih (keluarkan outlier pencatatan kertas 3 Nov untuk estimasi kebutuhan Shift 1 pagi)
+    fillet_vec = daily["tanggal"].map(dl_fillet_menthok).fillna(0).astype(int)
+    daily["pemakaian_aktual_fisik"] = daily["pemakaian_aktual_fisik"] - fillet_vec
+    daily["keluar_shift_1"] = daily["keluar_shift_1"] - fillet_vec
+
+    # Shift 1 bersih (keluarkan outlier pencatatan kertas 3 Nov & koreksi 23 Nov DL)
     s1_clean = daily[daily["tanggal"] != "2026-11-03"]["keluar_shift_1"]
     rop_pagi_total = int(np.ceil(s1_clean.mean() + SERVICE_LEVEL_Z * s1_clean.std()))
 
     rows = []
-    # 1) Baris Agregat Total
+    # 1) Baris Agregat Total (basis porsi siap jual bersih 6.122)
     mean_tot = float(daily["pemakaian_aktual_fisik"].mean())
     std_tot = float(daily["pemakaian_aktual_fisik"].std())
     max_tot = float(daily["pemakaian_aktual_fisik"].max())
     ss_stat_tot = int(np.ceil(SERVICE_LEVEL_Z * std_tot * np.sqrt(1.0)))
-    # Dibulatkan ke atas ke kelipatan 10 potong agar mudah dipantau koordinator (98 -> 100)
+    # Dibulatkan ke atas ke kelipatan 10 potong agar mudah dipantau koordinator (97 -> 100)
     ss_praktis_tot = int(np.ceil(ss_stat_tot / KELIPATAN_PEMBULATAN_SS) * KELIPATAN_PEMBULATAN_SS)
 
     rows.append({
@@ -624,25 +648,37 @@ def compute_safety_stock(
         "faktor_pkkmb": faktor_pkkmb,
         "faktor_libur_ramadhan": faktor_libur_ramadhan,
         "catatan_operasional": (
-            f"Peringatan stok minimum aplikasi = {ss_praktis_tot} potong (~11 ekor karkas + Dada Lembut, buffer 95% SL, lead time H+1 terkonfirmasi). "
+            f"Peringatan stok minimum aplikasi = {ss_praktis_tot} potong (basis 6.122 porsi siap jual bersih tanpa hitungan ganda 230 Menthok fillet, buffer 95% SL, lead time H+1). "
             f"Batas atas kesiapan penuh Shift 1 = {rop_pagi_total} potong; pemasok utama ayam tiba 10:00-12:00 WIB (order Cook ke Koordinator Pengadaan AGS mulai 16:00 WIB)."
         ),
     })
 
-    # 2) Baris per 6 potongan ayam
-    total_all = float(op["pemakaian_aktual_fisik"].sum())
-    # Proporsi Shift 1 bersih per bahan
-    op_s1_clean = op[op["tanggal"] != "2026-11-03"]
+    # 2) Baris per 6 potongan ayam (SS & ROP tetap pada level fisik boks kulkas; proporsi pada basis 6.122 porsi jual bersih)
+    total_net_all = float(daily["pemakaian_aktual_fisik"].sum())
+    tot_fillet_menthok = int(dl_fillet_menthok.sum())
+    op_s1_clean = op_s1_fix[op_s1_fix["tanggal"] != "2026-11-03"]
     for bahan in ORDER_POTONGAN:
         g = op[op["bahan"] == bahan]
         g_s1 = op_s1_clean[op_s1_clean["bahan"] == bahan]["keluar_shift_1"]
         mean_b = float(g["pemakaian_aktual_fisik"].mean())
         std_b = float(g["pemakaian_aktual_fisik"].std())
         max_b = int(g["pemakaian_aktual_fisik"].max())
-        prop_b = float(g["pemakaian_aktual_fisik"].sum() / total_all * 100.0)
+        sum_b_net = float(g["pemakaian_aktual_fisik"].sum() - (tot_fillet_menthok if bahan == "Menthok" else 0))
+        prop_b = float(sum_b_net / total_net_all * 100.0)
         ss_b = int(np.ceil(SERVICE_LEVEL_Z * std_b * np.sqrt(1.0)))
         rop_b = int(np.ceil(g_s1.mean() + SERVICE_LEVEL_Z * g_s1.std()))
         avg_end_b = float(g["stok_akhir_fisik_bersih"].mean())
+
+        if bahan == "Menthok":
+            cat_b = (
+                f"Proporsi jual utuh {prop_b:.1f}% dari 6.122 porsi bersih (keluar boks fisik {mean_b:.1f} potong/hari mencakup 425 goreng utuh + 230 bahan fillet Dada Lembut). "
+                f"Minimum buffer boks = {ss_b} potong (lead time H+1); batas atas Shift 1 = {rop_b} potong."
+            )
+        else:
+            cat_b = (
+                f"Proporsi {prop_b:.1f}% dari 6.122 porsi bersih. Minimum buffer {ss_b} potong (lead time H+1); "
+                f"batas atas Shift 1 = {rop_b} potong (supplier tiba 10:00-12:00 WIB)."
+            )
 
         rows.append({
             "tingkat": "per_potongan",
@@ -659,10 +695,7 @@ def compute_safety_stock(
             "rata_rata_stok_akhir_nov2026": round(avg_end_b, 1),
             "faktor_pkkmb": faktor_pkkmb,
             "faktor_libur_ramadhan": faktor_libur_ramadhan,
-            "catatan_operasional": (
-                f"Proporsi {prop_b:.1f}% dari total. Minimum buffer {ss_b} potong (lead time H+1); "
-                f"batas atas Shift 1 = {rop_b} potong (supplier tiba 10:00-12:00 WIB)."
-            ),
+            "catatan_operasional": cat_b,
         })
 
     return pd.DataFrame(rows)
@@ -808,18 +841,29 @@ def plot_pola_hari_shift(df: pd.DataFrame, df_stok: pd.DataFrame) -> None:
     ax1.set_ylabel("Potong Ayam / Hari")
     ax1.legend(fontsize=9)
 
-    # Shift 1 vs Shift 2 (Nov 2026 bersih tanpa 3 Nov outlier)
-    nov_s = df_stok[df_stok["tanggal"] != "2026-11-03"].groupby("tanggal")[["keluar_shift_1", "keluar_shift_2"]].sum()
-    nov_s = nov_s[nov_s.sum(axis=1) > 0]
+    # Shift 1 vs Shift 2 (Nov 2026 bersih: tanpa 3 Nov outlier, koreksi 23 Nov DL, & tanpa hitungan ganda fillet Menthok)
+    stok_shift_fix = df_stok.copy()
+    stok_shift_fix.loc[
+        (stok_shift_fix["tanggal"] == "2026-11-23") & (stok_shift_fix["bahan"] == "Dada Lembut"),
+        "keluar_shift_1",
+    ] = 0
+    dl_f_shift = (
+        stok_shift_fix[stok_shift_fix["bahan"] == "Dada Lembut"]
+        .set_index("tanggal")["pemakaian_aktual_fisik"]
+        .floordiv(2)
+    )
+    nov_s = stok_shift_fix[stok_shift_fix["tanggal"] != "2026-11-03"].groupby("tanggal")[["keluar_shift_1", "keluar_shift_2"]].sum()
+    nov_s = nov_s[nov_s.sum(axis=1) > 0].copy()
+    nov_s["keluar_shift_1"] = nov_s["keluar_shift_1"] - dl_f_shift.reindex(nov_s.index).fillna(0).astype(int)
     s1_tot = float(nov_s["keluar_shift_1"].sum())
     s2_tot = float(nov_s["keluar_shift_2"].sum())
     ax2.bar(["Shift 1 (Pagi–Siang)", "Shift 2 (Sore–Malam)"], [s1_tot, s2_tot], color=[WARNA_UTAMA, WARNA_SEKUNDER], width=0.52)
     for idx, val in enumerate([s1_tot, s2_tot]):
         pct = val / (s1_tot + s2_tot) * 100
-        ax2.text(idx, val + 80, f"{int(val):,} potong\n({pct:.1f}%)", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
+        ax2.text(idx, val + 80, f"{int(val):,} porsi\n({pct:.1f}%)", ha="center", va="bottom", fontweight="bold", fontsize=9.5)
     ax2.set_ylim(0, max(s1_tot, s2_tot) * 1.22)
-    ax2.set_title("Proporsi Pemakaian Ayam per Shift (Nov 2026, Bersih)", fontsize=11.5, fontweight="bold")
-    ax2.set_ylabel("Total Pemakaian Ayam (Potong)")
+    ax2.set_title("Proporsi Porsi Siap Jual per Shift (Nov 2026, Bersih)", fontsize=11.5, fontweight="bold")
+    ax2.set_ylabel("Total Porsi Siap Jual (Potong)")
     fig.tight_layout()
     fig.savefig(FIGURES_DIR / "02_pola_hari_dan_shift_pemakaian_ayam.png")
     plt.close(fig)
@@ -855,17 +899,20 @@ def plot_kalender_akademik(df: pd.DataFrame) -> None:
 
 
 def plot_komposisi_supplier(df_stok: pd.DataFrame, df_pembelian: pd.DataFrame) -> None:
-    """Grafik 4: Komposisi 6 Potongan & Jam Datang Supplier."""
+    """Grafik 4: Komposisi Porsi Siap Jual Bersih (6.122) & Jam Datang Supplier."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.5, 4.8), dpi=180)
-    part_sum = df_stok.groupby("bahan")["pemakaian_aktual_fisik"].sum().reindex(ORDER_POTONGAN)
-    bars = ax1.barh(part_sum.index[::-1], part_sum.values[::-1], color=WARNA_UTAMA)
+    part_sum = df_stok.groupby("bahan")["pemakaian_aktual_fisik"].sum().reindex(ORDER_POTONGAN).copy()
+    dl_fillet_tot = int(part_sum["Dada Lembut"]) // 2
+    part_sum["Menthok"] = int(part_sum["Menthok"]) - dl_fillet_tot
+    labels_p = [f"Menthok (Utuh)\n[+{dl_fillet_tot} fillet]" if b == "Menthok" else b for b in part_sum.index]
+    bars = ax1.barh(labels_p[::-1], part_sum.values[::-1], color=WARNA_UTAMA)
     tot_p = part_sum.sum()
     for b in bars:
         v = b.get_width()
         ax1.text(v + 20, b.get_y() + b.get_height() / 2, f"{int(v):,} ({v/tot_p*100:.1f}%)", va="center", fontsize=9.5, fontweight="bold")
-    ax1.set_xlim(0, part_sum.max() * 1.25)
-    ax1.set_title("Total Pemakaian Ayam Aktual per Potongan (Nov 2026)", fontsize=11.5, fontweight="bold")
-    ax1.set_xlabel("Total Pemakaian Ayam (Potong)")
+    ax1.set_xlim(0, part_sum.max() * 1.27)
+    ax1.set_title("Komposisi Porsi Siap Jual Bersih Nov 2026 (Total 6.122)", fontsize=11.2, fontweight="bold")
+    ax1.set_xlabel("Total Porsi Siap Jual Bersih (Potong)")
 
     sup_ayam = df_pembelian[df_pembelian["is_ayam"] == 1].copy()
     ax2.hist(sup_ayam["jam_desimal"], bins=12, color=WARNA_BIRU, edgecolor="white", alpha=0.88)

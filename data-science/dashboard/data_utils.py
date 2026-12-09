@@ -70,20 +70,28 @@ def hitung_parameter(df_daily: pd.DataFrame, df_stok: pd.DataFrame, df_buy: pd.D
         rp_per_potong = (
             float(buka_all["omset"].sum() / max(1.0, float(buka_all["pemakaian_ayam"].sum())))
             if not buka_all.empty and float(buka_all["omset"].sum()) > 0
-            else 15532.20
+            else 16115.74
         )
-        corr = 0.9953
-        mape = 2.37
-        total_nov = int(df_stok["pemakaian_aktual_fisik"].sum())
+        corr = 0.9966
+        mape = 1.89
+        dl_tot_fallback = int(df_stok.loc[df_stok["bahan"] == "Dada Lembut", "pemakaian_aktual_fisik"].sum())
+        total_nov = int(df_stok["pemakaian_aktual_fisik"].sum()) - (dl_tot_fallback // 2)
     else:
         rp_per_potong = float(nov["omset"].sum() / nov["pemakaian_ayam"].sum())
         est = (nov["omset"] / rp_per_potong).round()
         mape = float((np.abs(nov["pemakaian_ayam"] - est) / nov["pemakaian_ayam"]).mean() * 100)
         corr = float(nov["omset"].corr(nov["pemakaian_ayam"]))
         total_nov = int(nov["pemakaian_ayam"].sum())
-    bersih = df_stok[df_stok["tanggal"] != OUTLIER_SHIFT1]
-    s1, s2 = float(bersih["keluar_shift_1"].sum()), float(bersih["keluar_shift_2"].sum())
-    tot_stok = max(1.0, float(df_stok["pemakaian_aktual_fisik"].sum()))
+    bersih = df_stok[df_stok["tanggal"] != OUTLIER_SHIFT1].copy()
+    bersih.loc[
+        (bersih["tanggal"] == "2026-11-23") & (bersih["bahan"] == "Dada Lembut"),
+        "keluar_shift_1",
+    ] = 0
+    dl_fillet_s1 = int(bersih.loc[bersih["bahan"] == "Dada Lembut", "pemakaian_aktual_fisik"].sum()) // 2
+    s1 = max(1.0, float(bersih["keluar_shift_1"].sum()) - dl_fillet_s1)
+    s2 = float(bersih["keluar_shift_2"].sum())
+    tot_dl = int(df_stok.loc[df_stok["bahan"] == "Dada Lembut", "pemakaian_aktual_fisik"].sum())
+    tot_net = max(1.0, float(df_stok["pemakaian_aktual_fisik"].sum()) - (tot_dl // 2))
     tot_karkas = float(df_stok.loc[df_stok["bahan"] != "Dada Lembut", "pemakaian_aktual_fisik"].sum())
     jam_nota = df_buy.loc[df_buy["is_ayam"] == 1, "jam_desimal"].median()
     return {
@@ -91,7 +99,7 @@ def hitung_parameter(df_daily: pd.DataFrame, df_stok: pd.DataFrame, df_buy: pd.D
         "corr": corr,
         "mape": mape,
         "total_nov": total_nov,
-        "porsi_karkas": tot_karkas / tot_stok,
+        "porsi_karkas": tot_karkas / tot_net,
         "porsi_shift1": s1 / (s1 + s2),
         "porsi_shift2": s2 / (s1 + s2),
         "jam_nota": f"{int(jam_nota):02d}:{int((jam_nota % 1) * 60):02d}",

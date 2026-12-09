@@ -121,7 +121,7 @@ def tab_ringkasan(
 
     basis_f = open_f if hanya_buka else df_f.copy()
     n_tutup_f = int((df_kal["is_buka"] == 0).sum())
-    porsi_karkas = float(par.get("porsi_karkas", 5892.0 / 6352.0))
+    porsi_karkas = float(par.get("porsi_karkas", 5892.0 / 6122.0))
     rata_pakai = float(basis_f["pemakaian_terfilter"].mean())
     rata_ekor = (rata_pakai * porsi_karkas) / POTONG_PER_EKOR_KARKAS
 
@@ -1032,15 +1032,25 @@ def tab_pola(
         pakai_irisan_nov = len(nov_irisan) > 0
         stok_shift_src = df_stok[df_stok["tanggal"].isin(nov_irisan)] if pakai_irisan_nov else df_stok
 
-        s_all_clean = stok_shift_src[stok_shift_src["tanggal"] != OUTLIER_SHIFT1]
+        s_all_clean = stok_shift_src[stok_shift_src["tanggal"] != OUTLIER_SHIFT1].copy()
         if s_all_clean.empty:
-            s_all_clean = stok_shift_src
+            s_all_clean = stok_shift_src.copy()
+        s_all_clean.loc[
+            (s_all_clean["tanggal"] == "2026-11-23") & (s_all_clean["bahan"] == "Dada Lembut"),
+            "keluar_shift_1",
+        ] = 0
         s_sub_clean = (
             s_all_clean
             if sel_potongan == LABEL_TOTAL
             else s_all_clean[s_all_clean["bahan"] == sel_potongan]
         )
-        s1_val, s2_val = int(s_sub_clean["keluar_shift_1"].sum()), int(s_sub_clean["keluar_shift_2"].sum())
+        fillet_s1_deduct = (
+            int(s_all_clean.loc[s_all_clean["bahan"] == "Dada Lembut", "pemakaian_aktual_fisik"].sum()) // 2
+            if sel_potongan == LABEL_TOTAL
+            else 0
+        )
+        s1_val = max(0, int(s_sub_clean["keluar_shift_1"].sum()) - fillet_s1_deduct)
+        s2_val = int(s_sub_clean["keluar_shift_2"].sum())
         tot_s = max(1, s1_val + s2_val)
         p1, p2 = round(s1_val / tot_s * 100, 1), round(s2_val / tot_s * 100, 1)
 
@@ -1721,7 +1731,8 @@ def render_kalkulator_belanja(
         if sim_bahan == LABEL_TOTAL:
             porsi_dl = float(df_ss.loc[df_ss["nama_bahan"] == "Dada Lembut", "proporsi_persen"].iloc[0]) / 100.0
             beli_dl = round(rekom_beli * porsi_dl)
-            beli_karkas = max(0, rekom_beli - beli_dl)
+            # Basis porsi siap jual bersih (6.122): 2 Dada Lembut hanya memakai 1 Menthok karkas
+            beli_karkas = max(0, rekom_beli - round(beli_dl / 2))
             ekor_pesan = round(beli_karkas / POTONG_PER_EKOR_KARKAS)
             batch_dl = round(beli_dl / POTONG_PER_BATCH_DADA_LEMBUT, 1)
             sub_terjemahan = (
@@ -2046,7 +2057,8 @@ def tab_evaluasi(
     sel_potongan: str,
 ) -> None:
     prop = float(ss_row["proporsi_persen"]) / 100.0
-    porsi_karkas_eval = 1.0 - float(df_ss.loc[df_ss["nama_bahan"] == "Dada Lembut", "proporsi_persen"].iloc[0]) / 100.0
+    porsi_dl_eval = float(df_ss.loc[df_ss["nama_bahan"] == "Dada Lembut", "proporsi_persen"].iloc[0]) / 100.0
+    porsi_karkas_eval = 1.0 - 0.5 * porsi_dl_eval
 
     def ambil_mae(segmen_prefix: str, kata_model: str) -> float:
         baris = df_eval[

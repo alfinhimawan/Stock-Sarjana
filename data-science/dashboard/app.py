@@ -13,6 +13,7 @@ Selaras penuh 1:1 dengan sistem desain aplikasi web StokSarjana (ai-fullstack/we
 from __future__ import annotations
 
 from html import escape
+import math
 from pathlib import Path
 import sys
 from typing import Any
@@ -1701,11 +1702,12 @@ def render_kalkulator_belanja(
 
         sim_row = df_ss[df_ss["nama_bahan"] == sim_bahan].iloc[0]
         pred_harian = float(sim_row["rata_rata_harian"]) * mult
-        pred_demand = round(pred_harian * sim_horizon)
+        pred_raw = round(pred_harian * sim_horizon, 2)
+        pred_demand = math.ceil(pred_raw)
         ss_val = round(float(sim_row["safety_stock_rekomendasi"]) * mult)
         est_shift2 = round(pred_harian * par["porsi_shift2"]) if "16.00" in waktu_hitung else 0
         stok_efektif = max(0, int(sim_sisa) - est_shift2)
-        rekom_beli = max(0, pred_demand + ss_val - stok_efektif)
+        rekom_beli = max(0, math.ceil(pred_raw + ss_val - stok_efektif))
 
         # Ambil pembanding rata-rata 7 hari buka terakhir dari rentang data aktif termasuk unggahan baru
         df_kal = filter_meta["df_kalender_f"]
@@ -1715,8 +1717,8 @@ def render_kalkulator_belanja(
         tail_7 = open_ref.tail(7)
         rata_7_buka = float(tail_7["pemakaian_ayam"].mean()) if not tail_7.empty else 0.0
         tgl_ref_7 = str(tail_7["tanggal"].iloc[-1]) if not tail_7.empty else "-"
-        fallback_7d = round(rata_7_buka * float(sim_row["proporsi_persen"]) / 100.0 * sim_horizon)
-        rekom_fallback = max(0, fallback_7d + ss_val - stok_efektif)
+        fallback_raw = round(rata_7_buka * float(sim_row["proporsi_persen"]) / 100.0 * sim_horizon, 2)
+        rekom_fallback = max(0, math.ceil(fallback_raw + ss_val - stok_efektif))
 
         if sim_bahan == LABEL_TOTAL:
             porsi_dl = float(df_ss.loc[df_ss["nama_bahan"] == "Dada Lembut", "proporsi_persen"].iloc[0]) / 100.0

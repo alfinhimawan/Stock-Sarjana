@@ -16,8 +16,8 @@ class Settings(BaseSettings):
 
     ai_service_api_key: str = "dev-secret-key"
 
-    default_vision_provider: str = "gemini"
-    vision_fallback_order: str = "gemini,groq,huggingface"
+    default_vision_provider: str = "huggingface"
+    vision_fallback_order: str = "huggingface,gemini,groq"
 
     groq_api_keys: str = ""
     groq_vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-flash"
 
     hf_api_token: str = ""
-    hf_vision_model: str = "Qwen/Qwen2.5-VL-7B-Instruct"
+    hf_vision_model: str = "Qwen/Qwen3-VL-8B-Instruct"
 
     model_artifact_path: str = str(
         Path(__file__).resolve().parent.parent / "artifacts" / "forecast_model.joblib"

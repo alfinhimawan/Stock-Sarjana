@@ -4,6 +4,8 @@ import { Menu } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useStockStore } from '@/context/StockStoreContext';
 import { BrandLogo } from '@/components/ui/brand-logo';
+import { LoadingState } from '@/components/feedback/LoadingState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { SidebarContent } from './SidebarContent';
 import { MobileNavDrawer } from './MobileNavDrawer';
 
@@ -20,7 +22,8 @@ const ROUTE_TITLES = {
 
 export function AppLayout() {
   const { user, logout } = useAuth();
-  const { isBelowMin, currentStock } = useStockStore();
+  const { isBelowMin, currentStock, isHydrating, hydrationError, retryHydration } =
+    useStockStore();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -118,7 +121,18 @@ export function AppLayout() {
 
         {/* Page canvas */}
         <main className="mx-auto w-full max-w-[1260px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-9">
-          <Outlet />
+          {isHydrating ? (
+            <LoadingState message="Memuat data stok terkini dari server..." className="my-8" />
+          ) : hydrationError ? (
+            <ErrorState
+              title="Gagal memuat data stok dari server"
+              message={hydrationError}
+              onRetry={retryHydration}
+              className="my-8"
+            />
+          ) : (
+            <Outlet />
+          )}
         </main>
       </div>
     </div>

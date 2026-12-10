@@ -31,6 +31,28 @@ import {
 
 const StockStoreContext = createContext(null);
 
+function buildEmptyLiveSettings() {
+  const openingByItem = {};
+  const thresholdsByItem = {};
+  OFFICIAL_CHICKEN_ITEMS.forEach((it) => {
+    openingByItem[it.id] = 0;
+    thresholdsByItem[it.id] = it.dsMinStock;
+  });
+  return {
+    effectiveDate: null,
+    openingByItem,
+    minStock: DS_TOTAL_SAFETY_STOCK,
+    dsRecommendedMinStock: DS_TOTAL_SAFETY_STOCK,
+    thresholdsByItem,
+    thresholdSource: 'ds_default',
+  };
+}
+
+function hasRealJwtToken() {
+  const stored = getStoredToken();
+  return Boolean(stored && !stored.startsWith('demo-session-'));
+}
+
 function roundMetric(value) {
   const num = Number(value) || 0;
   return Number.isInteger(num) ? num : Number(num.toFixed(1));
@@ -158,16 +180,25 @@ function formatTargetRangeFromPredictions(predictions, fallbackLabel) {
 export function StockStoreProvider({ children }) {
   const { isAuthenticated, token } = useAuth();
   const initialSeed = useMemo(() => buildInitialPreviewState(), []);
+  const startsLive = useMemo(() => hasRealJwtToken(), []);
 
   const [today] = useState(() => getTodayWib());
-  const [dataMode, setDataMode] = useState('preview'); // 'live' | 'preview'
+  const [dataMode, setDataMode] = useState(startsLive ? 'live' : 'preview'); // 'live' | 'preview'
   const [items, setItems] = useState(OFFICIAL_CHICKEN_ITEMS);
-  const [settings, setSettings] = useState(initialSeed.settings);
-  const [stockInList, setStockInList] = useState(initialSeed.stockInList);
-  const [stockOutList, setStockOutList] = useState(initialSeed.stockOutList);
-  const [opnameList, setOpnameList] = useState(initialSeed.opnameList);
-  const [recommendationHistory, setRecommendationHistory] = useState(
-    initialSeed.recommendationHistory
+  const [settings, setSettings] = useState(() =>
+    startsLive ? buildEmptyLiveSettings() : initialSeed.settings
+  );
+  const [stockInList, setStockInList] = useState(() =>
+    startsLive ? [] : initialSeed.stockInList
+  );
+  const [stockOutList, setStockOutList] = useState(() =>
+    startsLive ? [] : initialSeed.stockOutList
+  );
+  const [opnameList, setOpnameList] = useState(() =>
+    startsLive ? [] : initialSeed.opnameList
+  );
+  const [recommendationHistory, setRecommendationHistory] = useState(() =>
+    startsLive ? [] : initialSeed.recommendationHistory
   );
   const [reconciliation, setReconciliation] = useState(initialSeed.reconciliation);
   const [horizonDays, setHorizonDays] = useState(1);
@@ -175,7 +206,13 @@ export function StockStoreProvider({ children }) {
   const [liveRecommendation, setLiveRecommendation] = useState(null);
   const [serverBalance, setServerBalance] = useState(null);
   const [rawUsageHistory, setRawUsageHistory] = useState([]);
-  const [isHydrating, setIsHydrating] = useState(false);
+  const [isHydrating, setIsHydrating] = useState(startsLive);
+  const [hydrationError, setHydrationError] = useState(null);
+  const [hydrationTick, setHydrationTick] = useState(0);
+
+  const retryHydration = useCallback(() => {
+    setHydrationTick((n) => n + 1);
+  }, []);
 
   const syncLiveBalance = useCallback(async () => {
     try {
@@ -187,7 +224,9 @@ export function StockStoreProvider({ children }) {
     }
   }, []);
 
-  // Hidrasi data live dari core-api saat pengguna login menggunakan JWT asli
+  // Hidrasi data live 2 tahap dari core-api saat pengguna login menggunakan JWT asli
+  // Tahap 1 (cepat, murni DB): items, balance, opening, thresholds, movements
+  // Tahap 2 (non-blocking di belakang): opname, usage-history, riwayat & rekomendasi AI
   useEffect(() => {
     let active = true;
     const stored = getStoredToken();
@@ -202,51 +241,44 @@ export function StockStoreProvider({ children }) {
       setLiveRecommendation(null);
       setServerBalance(null);
       setRawUsageHistory([]);
+      setHydrationError(null);
       setIsHydrating(false);
       return undefined;
     }
 
-    async function hydrateLiveApi() {
-      setIsHydrating(true);
-      try {
-        const [
-          apiItems,
-          balanceData,
-          openingRows,
-          thresholdsData,
-          movementsRes,
-          opnameRes,
-          recListRes,
-          latestRec,
-          usageHistoryRes,
-        ] = await Promise.all([
+    async function fetchCoreStockWithRetry() {
+      const loadCore = () =>
+        Promise.all([
           stockApi.getItems(),
           stockApi.getStockBalance(),
           stockApi.getStockOpening(),
           thresholdApi.getThresholds(),
           stockApi.getStockMovements({ limit: 100 }),
-          opnameApi.listOpname({ limit: 20 }).catch(() => ({ data: [] })),
-          recommendationApi.listRecommendations({ limit: 20 }).catch(() => ({ data: [] })),
-          recommendationApi.getPurchaseRecommendation(1).catch(() => null),
-          stockApi.getUsageHistory(400).catch(() => null),
         ]);
 
+      try {
+        return await loadCore();
+      } catch (firstErr) {
+        if (firstErr?.response?.status === 401) throw firstErr;
+        await new Promise((resolve) => window.setTimeout(resolve, 700));
+        return loadCore();
+      }
+    }
+
+    async function hydrateLiveApi() {
+      setDataMode('live');
+      setHydrationError(null);
+      setIsHydrating(true);
+
+      let totalThresholdMin = DS_TOTAL_SAFETY_STOCK;
+
+      try {
+        // Tahap 1: Data stok inti dari Neon PostgreSQL (cepat, tidak menunggu AI Service)
+        const [apiItems, balanceData, openingRows, thresholdsData, movementsRes] =
+          await fetchCoreStockWithRetry();
+
         if (!active) return;
 
-        // Ambil detail batch opname bila sudah ada catatan opname di database
-        const opnameBatches = Array.isArray(opnameRes?.data) ? opnameRes.data : [];
-        const opnameDetails =
-          opnameBatches.length > 0
-            ? await Promise.all(
-                opnameBatches.map((batch) =>
-                  opnameApi.getOpnameByBatchId(batch.batch_id).catch(() => null)
-                )
-              )
-            : [];
-
-        if (!active) return;
-
-        setDataMode('live');
         setServerBalance(balanceData || null);
 
         // 1) Master items + ambang DS per potongan
@@ -295,10 +327,11 @@ export function StockStoreProvider({ children }) {
         });
 
         const totalThreshold = thresholdsData?.total;
+        totalThresholdMin = Number(totalThreshold?.min_stock ?? DS_TOTAL_SAFETY_STOCK);
         setSettings({
           effectiveDate: resolvedEffectiveDate,
           openingByItem: nextOpeningByItem,
-          minStock: Number(totalThreshold?.min_stock ?? DS_TOTAL_SAFETY_STOCK),
+          minStock: totalThresholdMin,
           dsRecommendedMinStock: Number(
             totalThreshold?.ds_default_value ?? DS_TOTAL_SAFETY_STOCK
           ),
@@ -308,65 +341,83 @@ export function StockStoreProvider({ children }) {
 
         // 3) Mutasi stok masuk & keluar (GET /stock/movements)
         const movementRows = Array.isArray(movementsRes?.data) ? movementsRes.data : [];
-        const nextStockIns = movementRows
-          .filter((row) => row.movement_type === 'in')
-          .map(mapMovementToStockIn);
-        const nextStockOuts = movementRows
-          .filter((row) => row.movement_type === 'out')
-          .map(mapMovementToStockOut);
-        setStockInList(nextStockIns);
-        setStockOutList(nextStockOuts);
-
-        // 4) Riwayat stock opname
-        setOpnameList(
-          opnameBatches.map((batch, idx) => mapOpnameBatchToEntry(batch, opnameDetails[idx]))
+        setStockInList(
+          movementRows.filter((row) => row.movement_type === 'in').map(mapMovementToStockIn)
+        );
+        setStockOutList(
+          movementRows.filter((row) => row.movement_type === 'out').map(mapMovementToStockOut)
         );
 
-        // 5) Riwayat pemakaian harian gabungan (v_daily_usage_unified)
-        setRawUsageHistory(
-          Array.isArray(usageHistoryRes?.items) ? usageHistoryRes.items : []
-        );
-
-        // 6) Rekomendasi beli aktif & riwayat rekomendasi
-        const recHistoryRows = Array.isArray(recListRes?.data)
-          ? recListRes.data.map(mapRecommendationRow)
-          : [];
-
-        if (latestRec) {
-          setLiveRecommendation(latestRec);
-          setForecastMode(latestRec.source || 'forecast');
-          setHorizonDays(Number(latestRec.horizon_days) || 1);
-
-          const latestMapped = mapRecommendationRow({
-            id: latestRec.id || `rec-${Date.now()}`,
-            as_of_date: latestRec.as_of_date || today,
-            horizon_days: latestRec.horizon_days || 1,
-            source: latestRec.source || 'forecast',
-            predicted_usage_sum: latestRec.formula?.predicted_usage_sum ?? 0,
-            safety_stock: latestRec.formula?.safety_stock ?? totalThreshold?.min_stock ?? 100,
-            current_stock: latestRec.formula?.current_stock ?? 0,
-            recommended_qty: latestRec.recommended_qty ?? 0,
-          });
-          const mergedHistory = [
-            latestMapped,
-            ...recHistoryRows.filter((row) => row.id !== latestMapped.id),
-          ];
-          setRecommendationHistory(mergedHistory);
-        } else {
-          setLiveRecommendation(null);
-          setRecommendationHistory(recHistoryRows);
-        }
-      } catch {
+        // Buka UI segera setelah data stok inti siap!
+        setIsHydrating(false);
+      } catch (err) {
         if (active) {
-          setDataMode('preview');
-          setLiveRecommendation(null);
-          setServerBalance(null);
-          setRawUsageHistory([]);
-        }
-      } finally {
-        if (active) {
+          setHydrationError(
+            extractApiErrorMessage(
+              err,
+              'Gagal terhubung ke server core-api. Periksa koneksi internet lalu coba lagi.'
+            )
+          );
           setIsHydrating(false);
         }
+        return;
+      }
+
+      // Tahap 2 (non-blocking): opname, usage-history, riwayat & rekomendasi AI
+      const [opnameRes, recListRes, usageHistoryRes, latestRec] = await Promise.all([
+        opnameApi.listOpname({ limit: 20 }).catch(() => ({ data: [] })),
+        recommendationApi.listRecommendations({ limit: 20 }).catch(() => ({ data: [] })),
+        stockApi.getUsageHistory(400).catch(() => null),
+        recommendationApi.getPurchaseRecommendation(1).catch(() => null),
+      ]);
+
+      if (!active) return;
+
+      const opnameBatches = Array.isArray(opnameRes?.data) ? opnameRes.data : [];
+      const opnameDetails =
+        opnameBatches.length > 0
+          ? await Promise.all(
+              opnameBatches.map((batch) =>
+                opnameApi.getOpnameByBatchId(batch.batch_id).catch(() => null)
+              )
+            )
+          : [];
+
+      if (!active) return;
+
+      setOpnameList(
+        opnameBatches.map((batch, idx) => mapOpnameBatchToEntry(batch, opnameDetails[idx]))
+      );
+      setRawUsageHistory(
+        Array.isArray(usageHistoryRes?.items) ? usageHistoryRes.items : []
+      );
+
+      const recHistoryRows = Array.isArray(recListRes?.data)
+        ? recListRes.data.map(mapRecommendationRow)
+        : [];
+
+      if (latestRec) {
+        setLiveRecommendation(latestRec);
+        setForecastMode(latestRec.source || 'forecast');
+        setHorizonDays(Number(latestRec.horizon_days) || 1);
+
+        const latestMapped = mapRecommendationRow({
+          id: latestRec.id || `rec-${Date.now()}`,
+          as_of_date: latestRec.as_of_date || today,
+          horizon_days: latestRec.horizon_days || 1,
+          source: latestRec.source || 'forecast',
+          predicted_usage_sum: latestRec.formula?.predicted_usage_sum ?? 0,
+          safety_stock: latestRec.formula?.safety_stock ?? totalThresholdMin,
+          current_stock: latestRec.formula?.current_stock ?? 0,
+          recommended_qty: latestRec.recommended_qty ?? 0,
+        });
+        setRecommendationHistory([
+          latestMapped,
+          ...recHistoryRows.filter((row) => row.id !== latestMapped.id),
+        ]);
+      } else {
+        setLiveRecommendation(null);
+        setRecommendationHistory(recHistoryRows);
       }
     }
 
@@ -374,7 +425,7 @@ export function StockStoreProvider({ children }) {
     return () => {
       active = false;
     };
-  }, [isAuthenticated, token, initialSeed, today]);
+  }, [isAuthenticated, token, initialSeed, today, hydrationTick]);
 
   // Hitung sisa stok per potongan & total secara akurat (kumulatif sejak effectiveDate)
   // Saat mode live, saldo otoritatif dari GET /stock/balance dipakai agar tetap akurat walau mutasi > 100 baris
@@ -1119,6 +1170,8 @@ export function StockStoreProvider({ children }) {
     today,
     dataMode,
     isHydrating,
+    hydrationError,
+    retryHydration,
     items,
     usageHistory,
     settings,

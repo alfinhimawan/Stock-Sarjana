@@ -1,0 +1,28 @@
+{
+  "model_name": "gemini-2.5-flash",
+  "supplier_name": "Supplier Ayam Segar Kopma",
+  "receipt_date": "2026-12-08",
+  "items": [
+    {
+      "name": "Paha Atas",
+      "quantity": 60,
+      "unit_price": 15000,
+      "total_price": 900000,
+      "is_chicken": true
+    },
+    {
+      "name": "Dada Tulang",
+      "quantity": 40,
+      "unit_price": 14500,
+      "total_price": 580000,
+      "is_chicken": true
+    },
+    {
+      "name": "Tahu Putih",
+      "quantity": 80,
+      "unit_price": 1000,
+      "total_price": 80000,
+      "is_chicken": false
+    }
+  ]
+}

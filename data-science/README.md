@@ -1,108 +1,217 @@
-# Paket Data Science - StokSarjana (A26-CS281)
+# 📊 StokSarjana Data Science (`data-science`)
 
-Folder ini menyimpan seluruh pekerjaan tim Data Science untuk proyek capstone StokSarjana dengan judul use case "Pengendalian Stok dan Pembelian Bahan Baku Ayam Geprek Sarjana - Unit Usaha Kopma UNY".
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Pandas](https://img.shields.io/badge/Pandas-2.2+-150458?style=for-the-badge&logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+[![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-1.5+-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.57+-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://stoksarjana-analytics.streamlit.app)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-316192?style=for-the-badge&logo=postgresql&logoColor=white)](https://neon.tech/)
 
-- PIC Data Science: Muhamad Anggara Ramadhan (DS318B6Y1913) dan Afzaal Mawla Syamsher Ulhaq (DS015B6Y0067)
-- Cakupan Project Plan: W1, W2, W3, W4, Side Quest DS (evaluasi fitur dan dasbor T3), dan W14
-
-> **Pembagian peran di tim:** Random Forest pada paket Data Science ini hanya kami pakai untuk menguji pengaruh fitur kalender akademik dan periode pasca-penutupan gerbang terhadap pemakaian ayam (Side Quest DS). Perbandingan model Random Forest vs LSTM, tuning parameter, pemilihan model produksi, dan layanan API FastAPI (W5 dan W7) dikerjakan tim Next-Gen AI (Alvito dan Glenferdinza) memakai dataset dari paket Data Science ini.
-
----
-
-## 1. Ringkasan Temuan dan Hasil Utama
-
-### Kalibrasi data kasir ke pemakaian ayam
-
-Data kasir bersumber dari Laporan Summary Sales D'Retail selama 2024-2026 yang mencakup 861 hari buka dan 163.569 transaksi. Data kasir tersebut kami pasangkan dengan observasi stok fisik ayam November 2026 yang sudah dibersihkan, yakni 6.352 potong ayam yang terbagi ke enam potongan. Hasil kalibrasi tersebut menunjukkan korelasi r = 0,9953 dan faktor konversi Rp15.532,20 per potong ayam (MAE 5,32 potong/hari, MAPE 2,37%).
-
-Agar asal setiap angka pemakaian ayam tetap terlacak, pelabelan sumber data tersebut kami jaga di kolom `sumber_pemakaian`. Data fisik aktual ayam hanya tersedia untuk 1-30 November 2026 (6.352 potong ayam bersih). Untuk 1.035 hari lainnya (Januari 2024-Oktober 2026 dan 1 Desember 2026), pemakaian ayam berupa estimasi terkalibrasi dari omzet D'Retail, bukan hitungan stok fisik ayam di dapur, dengan label `estimasi_terkalibrasi_dretail` dan nilai pemakaian ayam 0 saat outlet tutup.
-
-### Audit pencatatan dapur November 2026
-
-Audit laporan stok ayam November 2026 menemukan selisih antara catatan buku dapur dan hasil stock opname pada 15 dari 25 hari stock opname yang tercatat. Tiga kesalahan pencatatan menjadi penyebab utama perbedaan antara total buku mentah (6.554 potong ayam) dan angka pemakaian ayam fisik bersih (6.352 potong ayam):
-
-- kesalahan catat kertas Shift 1 pada 3 November 2026 dengan selisih +171 potong ayam;
-- sel Fisik SO yang dibiarkan kosong pada 14 November 2026 untuk Dada Lembut;
-- bug referensi sel stok awal yang bergeser satu baris pada 26-30 November 2026, menimbulkan selisih palsu +72 potong ayam.
-
-### Tren tahunan, pola hari, dan kalender akademik UNY
-
-Angka pemakaian ayam harian pada hari buka (gabungan estimasi pemakaian ayam terkalibrasi 2024-Oktober 2026 dan data aktual November 2026) memperlihatkan penurunan bertahap dari 266,9 potong/hari pada 2024 menjadi 229,6 potong/hari pada 2025 dan 202,2 potong/hari pada 2026. Selain itu, penutupan gerbang kampus serta tutupnya outlet setiap Sabtu selama 13 Juni-10 Oktober 2026 ikut menekan rata-rata pemakaian ayam tahun 2026. Di dalam pekan operasional, Senin dan Shift 1 (76,0% pemakaian ayam) merupakan waktu paling padat, sedangkan Sabtu merupakan hari dengan pemakaian ayam terendah dan Minggu tutup rutin.
-
-Bila dikelompokkan berdasarkan Kalender Akademik UNY, PKKMB dan Awal Gasal menjadi periode tertinggi dengan rata-rata 330,1 potong/hari (1,13x Kuliah Aktif), diikuti Kuliah Aktif 290,9 potong/hari, Libur Semester 148,4 potong/hari (0,51x), dan Ramadhan/Syawal 116,8 potong/hari (0,40x).
-
-### Safety stock, ROP pagi, dan perbandingan dengan SOP AGS
-
-Kami menetapkan batas stok minimum ayam untuk sistem (W10) sebesar 100 potong ayam untuk total semua potongan (dari hasil statistik 98 potong ayam, *service level* 95%, *lead time* H+1 terkonfirmasi). Rincian per potongan, dalam potong ayam, adalah Dada Tulang 23, Paha Atas 22, Paha Bawah 23, Sayap 21, Menthok 13, dan Dada Lembut 10. Angka total 100 potong ayam dihitung dari total semua potongan, sedangkan rinciannya dihitung dari sebaran pemakaian ayam tiap potongan, sehingga penjumlahan rincian (112 potong ayam) tidak menggantikan angka total; aplikasi memakai 100 potong ayam untuk ambang total dan angka rincian safety stock untuk ambang tiap potongan.
-
-Angka-angka tersebut didukung konfirmasi UMKM pada 3 Desember 2026, yang memastikan bahwa staf dapur memeriksa stok ayam mulai pukul 16.00 WIB hingga tutup pukul 20.00 WIB, lalu Koordinator Pengadaan AGS memesan ayam H+1 ke Pemasok Utama Ayam. Kiriman ayam tiba esok hari pukul 10.00-12.00 WIB beserta nota, sedangkan pembayaran nota pembelian ayam ke kasir pusat dilakukan setiap hari Rabu (frekuensi per bulan tidak tercatat di berkas pembelian). Nilai tengah (median) timestamp di `Data Pembelian Ayam.xlsx`, yaitu 13:32 WIB, merupakan waktu input nota pembelian ayam ke spreadsheet, bukan jam tiba ayam. Karena itu, kami tetap memakai `rop_pagi_pra_supplier` 269 potong ayam sebagai batas atas aman kebutuhan Shift 1 penuh sebelum pemasok datang.
-
-Sebagai pembanding, SOP order AGS memakai tabel berbasis ekor dari sisa stok ayam pukul 16.00 WIB: di atas 45 ekor tidak memesan, 35-44 ekor memesan 20 ekor, 25-34 ekor memesan 30 ekor, dan di bawah 25 ekor memesan 40 ekor. Untuk membandingkan satuan ekor dan potong, kami menyimpulkan konversi `1 ekor karkas = 9 potong ayam` dari pola kiriman data pembelian ayam (rasio 2:2:2:2:1; belum dikonfirmasi UMKM), sedangkan Dada Lembut terpisah 20 potong ayam per pack. Uji silang pada November 2026 menunjukkan kiriman ayam besok cocok dengan tabel SOP pada 19 dari 24 hari buka (79,2%) bila sisa stok ayam diukur pada akhir malam pukul 20.00 WIB, dan hanya 5 dari 24 hari (20,8%) bila sisa stok ayam diukur pukul 16.00 WIB. Dengan aturan statis tersebut, stok ayam bergerak pada rentang 25-45 ekor. Akibatnya, rata-rata sisa stok ayam malam mencapai 338,4 potong ayam, yakni 318,4 potong karkas (sekitar 35,4 ekor) dan 20,0 potong Dada Lembut, atau 3,38 kali safety stock total 100 potong ayam. Menjelang tutup, mulai pukul 19.30 WIB outlet melayani khusus *takeaway*; sisa ayam mentah masuk *freezer*, sedangkan ayam matang sisa (*leftover*/LO) masuk kulkas bila besok buka atau dibuang bila besok libur.
-
-### Validasi W4 dan evaluasi fitur kalender
-
-Untuk validasi W4, rekonsiliasi bulanan terhadap tiga berkas Summary Sales D'Retail selama 36 bulan menghasilkan selisih rekonsiliasi maksimum 0,0000%, sehingga lolos syarat di bawah 1%.
-
-Selain validasi tersebut, pada evaluasi fitur (Side Quest DS) dibandingkan dengan baseline terkuat, yaitu Baseline DOW 28 hari terakhir (rata-rata pemakaian ayam pada hari yang sama dalam 4 minggu terakhir), Random Forest dengan 21 fitur aman mencapai MAE 26,32 dan RMSE 41,95 pada data uji 62 hari (Oktober-Desember 2026), lebih rendah dari baseline (29,31 dan 44,65), Random Forest tanpa kalender (MAE 29,33), maupun fallback prediksi pemakaian ayam 7 hari buka terakhir (MAE 49,91). Pada data November aktual (30 hari), MAE Random Forest mencapai 16,49, sedangkan MAE baseline 20,93 dan MAE fallback 36,71. Semua prediksi pemakaian ayam bernilai 0 atau lebih, dan tiga kolom turunan catatan tutup hari-H telah dikeluarkan dari daftar fitur (lihat kamus data).
+> **Paket Data Science & Dasbor Analitik:** _Pengolahan Data, Kalibrasi, Safety Stock, Skema SQL, Laporan W1–W4, & Dasbor Streamlit (T3)_  
+> Proyek Capstone Tim **A26-CS281** · Program **Asah led by Dicoding Supported by GoTo**
 
 ---
 
-## 2. Peringatan Penting Dataset (`pemakaian_ayam_harian.csv`)
+## 📑 Daftar Isi
 
-> PERINGATAN SENTINEL VALUE -1 UNTUK TRAINING MODEL AI (W5):
-> Di `pemakaian_ayam_harian.csv` terdapat sembilan kolom stok fisik ayam November 2026: `stok_awal_aktual`, `masuk_sup_lo`, `keluar_buku_s1`, `keluar_buku_s2`, `keluar_buku_dapur`, `stok_akhir_fisik`, `pemakaian_aktual_fisik`, `selisih_so_dilaporkan`, dan `masuk_supplier_ayam`. Pada 1.035 hari di luar November 2026, kesembilan kolom ini diisi dengan sentinel value -1 agar tidak mengandung NaN.
-> Kesembilan kolom tersebut tidak boleh dipakai sebagai fitur training model forecasting pemakaian ayam. Fitur yang aman untuk training W5 adalah 21 fitur berikut: fitur waktu, kalender akademik dan periode pasca-penutupan gerbang, serta `lag_*` dan `rolling_*`, yang tersedia di seluruh 1.065 hari data tanpa sentinel value -1. Tiga kolom turunan catatan tutup hari-H (`is_libur_nasional_cuti`, `is_kuliah_aktif`, `is_sabtu_tutup_2026`) juga dilarang dipakai karena diturunkan dari `is_buka` sehingga membocorkan informasi hari-H. Daftar lengkapnya ada di kamus data (DATA_DICTIONARY).
+- [Tentang Ruang Kerja](#-tentang-ruang-kerja)
+- [Tautan Dasbor Live](#-tautan-dasbor-live)
+- [Alur Tahapan & Metode End-to-End](#-alur-tahapan--metode-end-to-end)
+- [Ringkasan Temuan & Hasil Utama](#-ringkasan-temuan--hasil-utama)
+  - [Kalibrasi Data Kasir ke Pemakaian Ayam](#kalibrasi-data-kasir-ke-pemakaian-ayam)
+  - [Audit Pencatatan Stok Ayam Dapur November 2026](#audit-pencatatan-stok-ayam-dapur-november-2026)
+  - [Tren Pemakaian Ayam Tahunan, Pola Hari, & Kalender Akademik](#tren-pemakaian-ayam-tahunan-pola-hari--kalender-akademik)
+  - [Safety Stock, ROP Pagi, & Perbandingan dengan SOP AGS](#safety-stock-rop-pagi--perbandingan-dengan-sop-ags)
+  - [Validasi W4 & Evaluasi Fitur Kalender](#validasi-w4--evaluasi-fitur-kalender)
+- [Peringatan Penting Dataset (`pemakaian_ayam_harian.csv`)](#-peringatan-penting-dataset-pemakaian_ayam_hariancsv)
+- [Struktur Direktori](#-struktur-direktori)
+- [Teknologi yang Digunakan](#-teknologi-yang-digunakan)
+- [Panduan Menjalankan Pipeline, Notebook, Dasbor, & SQL](#-panduan-menjalankan-pipeline-notebook-dasbor--sql)
+- [Pemenuhan Checklist Tech Stack](#-pemenuhan-checklist-tech-stack)
+- [Tim Developer](#-tim-developer)
 
 ---
 
-## 3. Struktur Direktori
+## 📖 Tentang Ruang Kerja
+
+Folder `data-science/` berisi seluruh kode pengolahan data, 8 dataset bersih siap pakai, skema & seed SQL PostgreSQL, notebook analisis, laporan resmi **W1–W4**, serta dasbor interaktif **Streamlit** untuk proyek capstone **StokSarjana** (*Pengendalian Stok dan Pembelian Bahan Baku Ayam Geprek Sarjana*).
+
+- **Cakupan Project Plan:** W1, W2, W3, W4, Side Quest DS (evaluasi fitur kalender & dasbor T3), serta kontribusi dokumentasi W14.
+
+> [!NOTE]
+> **Pembagian peran di tim:** Model Random Forest pada paket ini hanya dipakai untuk menguji pengaruh fitur kalender akademik dan periode pasca-penutupan gerbang kampus terhadap prediksi pemakaian ayam (Side Quest DS). Perbandingan kandidat model forecasting (Random Forest, Gradient Boosting, dan Neural Network/LSTM), *tuning* parameter, pemilihan model produksi, dan layanan FastAPI (W5–W7) dikerjakan oleh tim Next-Gen AI memakai dataset dari folder ini.
+
+---
+
+## 🌐 Tautan Dasbor Live
+
+- **Dasbor Analisis Streamlit:** [https://stoksarjana-analytics.streamlit.app](https://stoksarjana-analytics.streamlit.app)
+- **Terintegrasi di Web Client:** [https://stock-sarjana.vercel.app](https://stock-sarjana.vercel.app) (menu *Dasbor Analisis*)
+
+---
+
+## 🧭 Alur Tahapan & Metode End-to-End
+
+Seluruh tahapan pengolahan data dijalankan secara deterministik oleh [`src/build_ds_deliverables.py`](./src/build_ds_deliverables.py) dan disajikan langkah demi langkah pada [`notebooks/Analisis_Data_dan_Safety_Stock_AGS.ipynb`](./notebooks/Analisis_Data_dan_Safety_Stock_AGS.ipynb):
+
+1. **Perumusan Masalah & Pertanyaan Bisnis ([`docs/W1`](./docs/W1_Analisis_Masalah_dan_Pertanyaan_Bisnis.md)):** memetakan alur pemesanan ayam H+1 AGS dari wawancara pengelola (27 Oktober, 3 Desember, dan 8 Desember 2026) menjadi empat pertanyaan bisnis terukur (PB1 tren tahunan, PB2 pola hari/shift/kalender kampus, PB3 audit selisih stok buku vs SO, PB4 *safety stock* & `ROP Pagi`).
+2. **Data Wrangling & Rekalkulasi Fisik ([`docs/W2`](./docs/W2_Catatan_Wrangling_dan_Dataset.md)):** mengekstrak 3 berkas *Summary Sales* D'Retail (2024-2026), 6 PDF stok bulanan November 2026, `Data Pembelian Ayam.xlsx` (memisahkan 17 baris `Tahu` lewat `is_ayam = 0`), dan 3 sampel *Sales by Item* April 2024-2026. Pemakaian ayam aktual November 2026 dihitung ulang dari selisih fisik berurutan `Stok Fisik Akhir(t-1) + Masuk(t) - Stok Fisik Akhir(t)` untuk membersihkan 4 kejadian anomali (2 selisih catat buku dapur dan 2 masalah sel/rumus spreadsheet), dengan pengisian *forward-fill* pada hari Minggu tutup.
+3. **Kalibrasi Omzet ke Potong Ayam ([`docs/W2`](./docs/W2_Catatan_Wrangling_dan_Dataset.md), [`docs/W3`](./docs/W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md)):** memasangkan omzet kasir dan pemakaian ayam bersih pada 25 hari buka November 2026 (`Faktor = Total Omzet Nov / Total Pemakaian Nov = Rp15.532,20/potong`, r = 0,9953, MAPE 2,37%), lalu membentuk deret harian utuh 1.065 hari (`2024-01-02` s.d. `2026-12-01`) dengan penanda asal angka pada `sumber_pemakaian` serta uji silang terhadap porsi ayam bersih (`Item Sold - Item Void`) sampel *Sales by Item* April 2024-2026.
+4. **Feature Engineering Bebas Kebocoran Data ([`src/ds_config.py`](./src/ds_config.py), [`docs/DATA_DICTIONARY.md`](./docs/DATA_DICTIONARY.md)):** memetakan tanggal resmi SK Rektor Kalender Akademik UNY & SKB 3 Menteri, *cyclical encoding* hari/bulan, penanda pasca-penutupan gerbang (`2026-06-01`), serta fitur historis `lag_1..28` dan `rolling_*` berbasis pergeseran masa lalu murni (`shift(1)`). Data dibagi secara kronologis menjadi `train` (911 hari), `val` (92 hari), dan `test` (62 hari).
+5. **Perhitungan Safety Stock, ROP Pagi, & Rumus Beli W11 ([`docs/W3`](./docs/W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md)):** menetapkan parameter stok ayam pada *service level* 95% (`Z = 1,645`) dan *lead time* H+1 (`L = 1` hari):
+   - `Safety Stock = CEIL(Z × std_harian × √L)` (total dibulatkan ke atas ke kelipatan 10 menjadi `100` potong; rincian per potongan dihitung dari simpangan baku masing-masing).
+   - `ROP Pagi = CEIL(rata-rata Shift 1 + Z × std Shift 1)` (`269` potong total dari 24 hari buka bersih tanpa outlier kertas 3 November) agar stok pagi cukup sebelum kiriman pemasok tiba pukul 10.00-12.00 WIB.
+   - `Jumlah Beli Ayam (W11) = max(0, CEIL(Prediksi Pemakaian Ayam + Safety Stock - Sisa Stok Ayam Saat Ini))` (bila stok dicek pukul 16.00 WIB, sisa stok dikurangi estimasi pemakaian Shift 2 terlebih dahulu).
+6. **Validasi W4, Evaluasi Fitur, & Handoff Produksi ([`docs/W4`](./docs/W4_Laporan_Validasi_Ketepatan_Data.md), [`sql/`](./sql/), [`dashboard/`](./dashboard/)):** menjalankan 8 pemeriksaan otomatis (`DS-01` s.d. `DS-08`), membandingkan Random Forest 21 fitur aman terhadap 3 baseline naif bebas *data leakage*, menghasilkan skrip PostgreSQL Neon *idempotent*, serta menyajikan seluruh analisis pada dasbor interaktif 5 tab Streamlit.
+
+---
+
+## 🔍 Ringkasan Temuan & Hasil Utama
+
+### Kalibrasi Data Kasir ke Pemakaian Ayam
+
+Data penjualan kasir berasal dari tiga berkas Laporan *Summary Sales* D'Retail tahun 2024–2026 yang mencakup **861 hari buka** dan **163.569 transaksi**. Data kasir pada November 2026 dipasangkan dengan hasil perhitungan ulang stok fisik ayam di dapur pada bulan yang sama, yaitu **6.352 potong bersih** (total pergerakan keluar 6 buku stok: `5.892` potong karkas pemasok termasuk `230` `Menthok` bahan *fillet* ditambah `460` `Dada Lembut`, setara **6.122 porsi ayam siap jual bersih**). Pasangan data selama 25 hari buka tersebut menghasilkan korelasi Pearson **r = 0,9953** dengan faktor konversi **Rp15.532,20 per potong ayam** (MAE `5,32` potong/hari, MAPE `2,37%`; pada basis porsi siap jual bersih `6.122` porsi, faktornya `Rp16.115,74/porsi` dengan `r = 0,9966` dan MAPE `1,89%`, namun basis `6.352` dipertahankan agar konsisten dengan agregasi 6 potongan di `v_daily_usage_unified` `core-api`, sementara *safety stock* total tetap `100` potong di kedua basis).
+
+Asal setiap angka pemakaian ayam dicatat pada kolom `sumber_pemakaian`. Data stok ayam aktual hanya tersedia pada 1–30 November 2026 (`aktual_so_nov2026`, total 6.352 potong bersih). Untuk 1.035 hari lainnya (Januari 2024–Oktober 2026 dan 1 Desember 2026), nilai pemakaian ayam dihitung dari omzet kasir D'Retail memakai faktor kalibrasi di atas (`estimasi_terkalibrasi_dretail`), sedangkan hari tutup bernilai `0` (`tutup_operasional`).
+
+### Audit Pencatatan Stok Ayam Dapur November 2026
+
+Pemeriksaan terhadap enam PDF laporan stok ayam November 2026 menemukan selisih stok ayam antara buku dapur dan hasil *stock opname* (SO) pada **15 dari 25 hari SO** yang tercatat (total selisih stok ayam SO bersih **+268 potong**). Empat kejadian utama, yang terdiri atas dua selisih pencatatan stok ayam buku dapur dan dua masalah sel/rumus spreadsheet, menjelaskan selisih stok ayam laporan SO (`+268` potong) maupun selisih antara total ayam keluar di buku mentah (`6.554` potong) dan pemakaian ayam bersih di dapur (`6.352` potong, selisih pencatatan `+202` potong):
+
+- **Buku dapur (3 November 2026):** salah tulis jumlah ayam keluar Shift 1 di kertas dapur (tertulis 479 potong keluar padahal stok fisik ayam hanya berkurang 308 potong) yang menimbulkan selisih stok ayam `+171` potong.
+- **Buku dapur (23 November 2026):** potongan `Dada Lembut` tertulis keluar 20 potong tanpa catatan stok masuk pada hari itu, padahal stok fisik ayam di kulkas malam hari masih utuh 20 potong (selisih `+20` potong).
+- **Spreadsheet (14–16 November 2026):** sel Fisik SO `Dada Lembut` pada 14 November dibiarkan kosong (`-`) padahal sisa stok buku 20 potong sehingga memicu selisih stok ayam `-20` potong pada 14 November yang memantul `+20` potong pada 16 November (efek bersih `0` potong).
+- **Spreadsheet (26–29 November 2026):** rumus kolom Stok Awal ayam pada lima potongan karkas (ayam utuh 1 ekor yang dipotong 9, di luar Dada Lembut) bergeser ke stok fisik ayam dua hari sebelumnya (H-2) sehingga memunculkan selisih stok ayam bersih `+67` potong (`-5` pada 26 Nov, `+43` pada 27 Nov, dan `+29` pada 28 Nov; lonjakan positif 27–28 Nov sebesar `+72` potong). Di luar keempat kejadian ini, akumulasi selisih kecil harian wajar sepanjang bulan hanya `+10` potong pada SO (`+11` potong pada selisih keluar buku).
+
+### Tren Pemakaian Ayam Tahunan, Pola Hari, & Kalender Akademik
+
+Rata-rata pemakaian ayam harian AGS pada hari buka turun dari **266,9 potong/hari** pada 2024 menjadi **229,6 potong/hari** pada 2025 dan **202,2 potong/hari** pada 2026. Penurunan pemakaian ayam pada 2026 terjadi bersamaan dengan kebijakan penutupan akses gerbang kampus mulai Juni 2026 serta tutupnya outlet setiap Sabtu pada 13 Juni–10 Oktober 2026 sebagai langkah efisiensi beban operasional (pembelian bahan baku ayam, gaji karyawan, dan biaya operasional demi menjaga margin). Dalam sepekan operasional, permintaan ayam paling tinggi jatuh pada hari **Senin** dan **Shift 1 (76,0% pemakaian ayam harian)**, titik terendah pada hari **Sabtu**, dan hari **Minggu tutup rutin**.
+
+Pengelompokan pemakaian ayam menurut kalender akademik kampus menempatkan periode **PKKMB dan Awal Gasal** sebagai masa paling ramai dengan rata-rata pemakaian ayam harian AGS sebesar **330,1 potong/hari** (`1,13x` Kuliah Aktif), disusul **Kuliah Aktif** `290,9` potong/hari, **Libur Semester** `148,4` potong/hari (`0,51x`), serta **Ramadhan dan Syawal** `116,8` potong/hari (`0,40x`).
+
+### Safety Stock, ROP Pagi, & Perbandingan dengan SOP AGS
+
+Batas stok ayam minimum sistem (W10) ditetapkan sebesar **100 potong** untuk total semua potongan (dibulatkan ke atas dari hasil statistik 98 potong pada *service level* 95% dan *lead time* H+1), dengan rincian per potongan:
+
+| Potongan Ayam | Safety Stock (Potong) |
+| :------------ | :-------------------: |
+| **Total Semua Potongan** | **100** |
+| Dada Tulang | 23 |
+| Paha Atas | 22 |
+| Paha Bawah | 23 |
+| Sayap | 21 |
+| Menthok | 13 |
+| Dada Lembut | 10 |
+
+Angka total (`100` potong) dan rincian per potongan (berjumlah `112` potong) masing-masing dihitung dari simpangan baku pemakaian ayamnya sendiri, sehingga aplikasi memakai `100` potong untuk peringatan stok ayam total dan angka rincian tersebut untuk peringatan tiap potongan ayam.
+
+Konfirmasi pengelola UMKM pada 3 Desember 2026 memastikan alur pemesanan ayam H+1: staf dapur (*cook*) mengecek sisa stok ayam mulai pukul 16.00 WIB hingga tutup pukul 20.00 WIB, lalu Koordinator Pengadaan AGS memesan ayam ke pemasok utama untuk dikirim besok pukul 10.00–12.00 WIB beserta nota (pembayaran disetor ke kasir pusat setiap hari Rabu). Nilai tengah (*median*) timestamp di `Data Pembelian Ayam.xlsx` (pukul 13:32 WIB) merupakan waktu koordinator menyalin nota ke spreadsheet, bukan jam ayam tiba di dapur. Karena pengiriman ayam baru datang menjelang tengah hari, ditetapkan `rop_pagi_pra_supplier` sebesar **269 potong** sebagai batas aman stok ayam pagi untuk menutup kebutuhan ayam Shift 1 penuh.
+
+Selama ini dapur memesan ayam memakai patokan tetap dalam hitungan ekor ayam utuh yang dicek pukul 16.00 WIB (sisa >45 ekor tidak memesan, 35–44 ekor memesan 20 ekor, 25–34 ekor memesan 30 ekor, <25 ekor memesan 40 ekor). Konversi `1 ekor karkas = 9 potong` mengikuti rasio tetap kiriman karkas `2:2:2:2:1` (2 Dada Tulang, 2 Paha Atas, 2 Paha Bawah, 2 Sayap, 1 Menthok), sesuai tiga faktur penjualan pemasok utama ayam karkas AGS tanggal 3, 4, dan 7 Desember 2026 (`AYAM POTONG 9 SARJANA BEKU`, kode `APK94`, kemasan 20 ekor). Adapun `Dada Lembut` dibuat sendiri setiap hari di dapur dengan mem-*fillet* stok `Menthok` (`10 potong Menthok -> 20 potong Dada Lembut`, sedangkan sisa `Menthok` utuh masuk ke menu `Dada` di kasir). Uji silang data November 2026 menunjukkan kecocokan aturan pemesanan tersebut pada **19 dari 24 hari buka (79,2%)** bila sisa stok ayam dihitung pukul 20.00 WIB, dan hanya **5 dari 24 hari (20,8%)** bila dihitung pukul 16.00 WIB. Patokan tetap 25–45 ekor membuat rata-rata sisa stok ayam akhir malam menumpuk di **338,4 potong** (`3,38x` safety stock total 100 potong; sejalan dengan data `SO AGS OKTOBER 2026.xlsx` yang berayun dari 40 potong pada 7 Oktober hingga menumpuk 486 potong pada 30 Oktober). Mulai pukul 19.30 WIB outlet hanya melayani *takeaway*; sisa ayam mentah disimpan di *freezer*, sedangkan ayam matang sisa (*leftover*/LO) disimpan di kulkas bila besok buka atau dibuang bila besok libur.
+
+### Validasi W4 & Evaluasi Fitur Kalender
+
+- **Rekonsiliasi bulanan W4** terhadap tiga berkas *Summary Sales* D'Retail selama 36 bulan menghasilkan selisih omzet maksimum **0,0000% (Rp0)**, memenuhi batas kelulusan `< 1%`. Uji silang tambahan pada tiga berkas sampel `Laporan_Sales_by_Item_April` (2024–2026; 65 hari buka, bersih setelah mengurangkan `Item Void`) mengonfirmasi stabilitas harga menu utama sejak kenaikan `22 April 2024` hingga 2026 serta kedekatan estimasi kalibrasi terhadap porsi ayam terjual bersih di kasir (selisih bulanan `-3,38%` pada April 2025 dengan `r = 0,9976`, dan `-3,76%` pada April 2026 dengan `r = 0,9995`), sekaligus menghasilkan `referensi_konversi_menu_dretail.csv` (96 menu, `18.538` porsi ayam bersih) untuk mendukung fitur rekonsiliasi T2.
+- **Evaluasi fitur kalender (Side Quest DS):** Random Forest dengan 21 fitur aman menghasilkan **MAE 26,32** dan **RMSE 41,95** pada data uji 62 hari (Oktober–1 Desember 2026), lebih rendah dibanding Baseline DOW 28 hari terakhir (`MAE 29,31; RMSE 44,65`), Random Forest tanpa fitur kalender (`MAE 29,33`), maupun *fallback* rata-rata pemakaian ayam 7 hari buka (`MAE 49,91`). Pada segmen November aktual (30 hari), MAE Random Forest turun ke **16,49** dibanding `20,93` pada baseline terkuat dan `36,71` pada fallback. Seluruh prediksi pemakaian ayam bernilai `≥ 0`, dan tiga kolom turunan catatan tutup hari-H telah dikeluarkan dari fitur pelatihan.
+
+---
+
+## ⚠️ Peringatan Penting Dataset (`pemakaian_ayam_harian.csv`)
+
+> [!CAUTION]
+> **Peringatan sentinel value `-1` untuk pelatihan model AI (W5):**  
+> Di dalam `pemakaian_ayam_harian.csv` terdapat sembilan kolom observasi stok fisik ayam November 2026: `stok_awal_aktual`, `masuk_sup_lo`, `keluar_buku_s1`, `keluar_buku_s2`, `keluar_buku_dapur`, `stok_akhir_fisik`, `pemakaian_aktual_fisik`, `selisih_so_dilaporkan`, dan `masuk_supplier_ayam`. Pada 1.035 hari di luar November 2026, kesembilan kolom tersebut diisi nilai `-1` agar bebas `NaN`.
+>
+> **Jangan** memakai kesembilan kolom tersebut sebagai fitur input `X` saat melatih model W5. Tiga kolom turunan catatan tutup hari-H (`is_libur_nasional_cuti`, `is_kuliah_aktif`, dan `is_sabtu_tutup_2026`) juga dilarang dipakai karena diturunkan dari `is_buka` sehingga membocorkan status buka hari-H. Gunakan `pemakaian_ayam` sebagai target `y` bersama **21 fitur aman** yang tercantum di [`docs/DATA_DICTIONARY.md`](./docs/DATA_DICTIONARY.md) Bagian 4.
+
+---
+
+## 📂 Struktur Direktori
 
 ```text
 data-science/
 ├── .streamlit/config.toml              # Tema Streamlit ramah embed React (root kerja)
+├── .gitignore
 ├── README.md
 ├── requirements.txt
 ├── src/
-│   ├── build_ds_deliverables.py        # Pipeline yang dapat dijalankan ulang (path portabel RAW_DIR)
-│   ├── ds_config.py                    # Konstanta bersama: kalender akademik, potongan, Z
-│   └── generate_notebook.py            # Generator notebook portabel Colab & lokal
-├── data/processed/                     # 6 CSV bersih siap pakai AI & FS
-├── sql/                                # DDL & DML PostgreSQL (Neon)
+│   ├── build_ds_deliverables.py        # Pipeline end-to-end pembuat CSV, grafik, & SQL
+│   └── ds_config.py                    # Konstanta bersama & resolusi path data mentah portabel
+├── data/processed/                     # 8 CSV bersih siap pakai AI, Full-Stack, & Streamlit
+│   ├── pemakaian_ayam_harian.csv       # Dataset utama 1.065 hari x 58 kolom
+│   ├── stok_harian_per_potongan_nov2026.csv
+│   ├── pembelian_supplier_bersih.csv
+│   ├── rekomendasi_safety_stock.csv
+│   ├── rekonsiliasi_bulanan_dretail.csv
+│   ├── evaluasi_baseline_dan_fitur.csv
+│   ├── prediksi_evaluasi_harian.csv
+│   └── referensi_konversi_menu_dretail.csv
+├── sql/                                # Skema DDL (01) & seed DML (02) PostgreSQL Neon
 ├── notebooks/
 │   └── Analisis_Data_dan_Safety_Stock_AGS.ipynb
 ├── reports/figures/                    # 8 grafik PNG resolusi 180 DPI
-├── docs/                               # W1, W2, W3, W4, Data Dictionary, & Draf Brief
+├── docs/                               # Laporan resmi W1–W4 & DATA_DICTIONARY.md
+│   ├── W1_Analisis_Masalah_dan_Pertanyaan_Bisnis.md
+│   ├── W2_Catatan_Wrangling_dan_Dataset.md
+│   ├── W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md
+│   ├── W4_Laporan_Validasi_Ketepatan_Data.md
+│   └── DATA_DICTIONARY.md
 └── dashboard/
     ├── .streamlit/config.toml          # Salinan tema saat dijalankan dari folder dashboard/
-    └── app.py                          # Dasbor interaktif Streamlit (T3 + Side Quest DS)
+    ├── requirements.txt                # Dependensi ringan khusus runtime Streamlit Community Cloud
+    ├── ui_theme.py                     # Tema warna, CSS responsif desktop/HP, & helper Apache ECharts
+    ├── data_utils.py                   # Pemuat CSV ter-cache, parameter kalibrasi, filter, & parser unggahan
+    └── app.py                          # Dasbor interaktif 5 tab Streamlit (T3 + Side Quest DS)
 ```
 
 ---
 
-## 4. Cara Menjalankan (Lokal dan Google Colab)
+## 💻 Teknologi yang Digunakan
+
+- **Bahasa & Analisis Data:** Python, Pandas (`pandas`), NumPy (`numpy`), Scikit-learn (`scikit-learn`)
+- **Visualisasi & Dasbor:** Streamlit (`streamlit>=1.57.0` dengan Apache ECharts bawaan `st.echarts_chart`), Matplotlib (`matplotlib`), Seaborn (`seaborn`)
+- **Ekstraksi Dokumen & Notebook:** OpenPyXL (`openpyxl`), PyPDF (`pypdf`), NBFormat (`nbformat`), NBClient (`nbclient`), IPyKernel (`ipykernel`)
+- **Database Handoff:** PostgreSQL Serverless (Neon) melalui skrip SQL `01_schema_postgresql.sql` & `02_seed_data_postgresql.sql`
+
+---
+
+## 🛠️ Panduan Menjalankan Pipeline, Notebook, Dasbor, & SQL
+
+Jalankan perintah berikut dari root repositori `Stock-Sarjana`:
 
 ```bash
-# 1. Instal dependensi
+# 1. Pasang seluruh dependensi Python
 pip install -r data-science/requirements.txt
 
-# 2. Jalankan pipeline end-to-end (opsional: set AGS_RAW_DIR atau taruh data mentah di data-science/data/raw/)
+# 2. Jalankan pipeline end-to-end dari data mentah menjadi 8 CSV, 8 grafik PNG, dan 2 berkas SQL
+#    Taruh berkas mentah di "data-science/data/raw/" atau isi variabel lingkungan AGS_RAW_DIR.
 python data-science/src/build_ds_deliverables.py
 
-# 3. Jalankan ulang notebook (di Google Colab memakai data/processed/ bila data mentah tidak tersedia)
-python -m nbconvert --to notebook --execute --inplace data-science/notebooks/Analisis_Data_dan_Safety_Stock_AGS.ipynb
+# 3. Buka notebook analisis di Jupyter / Google Colab
+#    (Bila dibuka langsung di Google Colab tanpa folder lokal, notebook otomatis memuat CSV dari GitHub)
 
-# 4. Jalankan dasbor interaktif Streamlit (T3)
+# 4. Buka dasbor interaktif Streamlit (T3) di browser lokal
 streamlit run data-science/dashboard/app.py
 ```
 
 ### Memuat Dataset ke PostgreSQL (Neon)
 
-1. `data-science/sql/01_schema_postgresql.sql`
-2. `data-science/sql/02_seed_data_postgresql.sql`
+Jalankan kedua berkas SQL secara berurutan pada database Neon sebelum menjalankan migrasi aplikasi back-end (atau lewat `npm run db:load-ds` di `ai-fullstack/core-api/`):
+
+1. `psql "$DATABASE_URL" -f data-science/sql/01_schema_postgresql.sql`: membuat 4 tabel `ds_*` dan 2 *view*
+2. `psql "$DATABASE_URL" -f data-science/sql/02_seed_data_postgresql.sql`: memuat parameter *safety stock* ayam, 1.065 baris pemakaian ayam harian, 180 baris stok potongan ayam, dan 162 baris pembelian bahan pemasok secara *idempotent*
 
 ---
 
-## 5. Pemenuhan Checklist Tech Stack (Data Science)
+## ✅ Pemenuhan Checklist Tech Stack
 
-- Main Quest (wajib): `W1_Analisis_Masalah_dan_Pertanyaan_Bisnis`, `W2_Catatan_Wrangling_dan_Dataset`, `src/build_ds_deliverables.py`, `Analisis_Data_dan_Safety_Stock_AGS.ipynb`, `W3_Laporan_Analisis_Temuan_dan_Safety_Stock`, `DATA_DICTIONARY`, `sql/`, dan `W4_Laporan_Validasi_Ketepatan_Data`.
-- Side Quest (nilai tambah): dasbor interaktif Streamlit dengan tema `.streamlit/config.toml` dan fitur unggah file D'Retail untuk pembaruan data (`dashboard/app.py`), pelabelan sumber data pemakaian ayam lewat `sumber_pemakaian`, daftar 21 fitur aman bebas kebocoran data, serta uji pengaruh fitur kalender akademik terhadap pemakaian ayam (`evaluasi_baseline_dan_fitur.csv`).
+- **Main Quest (Wajib):** `docs/W1_Analisis_Masalah_dan_Pertanyaan_Bisnis.md`, `docs/W2_Catatan_Wrangling_dan_Dataset.md`, `src/build_ds_deliverables.py`, `notebooks/Analisis_Data_dan_Safety_Stock_AGS.ipynb`, `docs/W3_Laporan_Analisis_Temuan_dan_Safety_Stock.md`, `docs/DATA_DICTIONARY.md`, `sql/`, dan `docs/W4_Laporan_Validasi_Ketepatan_Data.md`.
+- **Side Quest (Nilai Tambah):** dasbor interaktif Streamlit responsif laptop dan ponsel lengkap dengan fitur unggah berkas D'Retail (`dashboard/app.py`, `dashboard/ui_theme.py`, `dashboard/data_utils.py`, dan `.streamlit/config.toml`), pelabelan sumber data lewat `sumber_pemakaian`, daftar 21 fitur bebas *data leakage*, serta evaluasi pengaruh fitur kalender akademik pada Random Forest (`data/processed/evaluasi_baseline_dan_fitur.csv` & `data/processed/prediksi_evaluasi_harian.csv`).
+
+---
+
+## 👨‍💻 Tim Developer
+
+| # | Nama | ID | Learning Path | Role |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | **Afzaal Mawla Syamsher Ulhaq** | `ds015b6y0067` | Data Science Specialist | Member |
+| 2 | **Muhamad Anggara Ramadhan** | `ds318b6y1913` | Data Science Specialist | Member |

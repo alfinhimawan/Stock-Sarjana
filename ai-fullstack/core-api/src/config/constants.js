@@ -17,7 +17,7 @@ const CHICKEN_CUTS = Object.freeze([
 
 const FORECAST_HISTORY_DAYS = 30;
 const FALLBACK_OPEN_DAYS = 7;
-// TODO(konfirmasi): konfirmasi nilai default horizon_days=1 dengan Alvito & Glenferdinza (Tim AI)
+// Disepakati bersama Tim Next-Gen AI (Alvito & Glenferdinza): default 1 hari, maks 7 hari
 const DEFAULT_HORIZON_DAYS = 1;
 const MAX_HORIZON_DAYS = 7;
 

@@ -1,5 +1,5 @@
 # ==============================================================================
-# StokSarjana (Tim A26-CS281) — Monorepo .gitignore
+# StokSarjana (Tim A26-CS281) — Monorepo Root .gitignore
 # ==============================================================================
 
 # 1. Kredensial & environment (hanya .env.example yang boleh di-commit)
@@ -8,21 +8,31 @@
 !.env.example
 !**/.env.example
 
-# 2. Dependensi & hasil build (Node.js / Vite / Jest)
+# 2. Dependensi, cache, & hasil build (Node.js / Vite / Jest / Vercel)
 node_modules/
 dist/
+dist-ssr/
 build/
 .vite/
+.vercel/
+.eslintcache
 coverage/
 
-# 3. Python & Jupyter (ai-service & data-science)
+# 3. Python, Jupyter, & Streamlit (ai-service & data-science)
 __pycache__/
 *.py[cod]
+*$py.class
 .venv/
 venv/
 env/
 .ipynb_checkpoints/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.streamlit/secrets.toml
+**/.streamlit/secrets.toml
 
 # 4. Data mentah & privasi UMKM (WAJIB sesuai Project Plan & Use Case)
 Data Mentah AGS/
@@ -32,7 +42,7 @@ uploads/
 tmp/
 foto-nota/
 
-# Foto/scan nota asli (izinkan hanya grafik resmi DS di data-science/reports/figures/)
+# Foto/scan nota asli (izinkan hanya grafik resmi DS & logo resmi FE)
 *.jpg
 *.jpeg
 *.png
@@ -41,17 +51,24 @@ foto-nota/
 !data-science/reports/figures/*.jpeg
 !data-science/reports/figures/*.png
 !data-science/reports/figures/*.webp
+!ai-fullstack/web-client/public/logo-ags.jpg
 
-# File mentah kasir D'Retail & Excel pembelian (izinkan hanya Checklist Tech Stack resmi)
+# File mentah kasir D'Retail & Excel pembelian
 *.xlsx
 *.xls
-!docs/\[Asah 2026\] Checklist Tech Stack.xlsx
 
-# PDF stok mentah / hasil scan nota (izinkan hanya panduan pengguna resmi W14)
+# PDF stok mentah / hasil scan nota
 *.pdf
-!docs/user-guide/*.pdf
 
-# 5. File sistem OS, editor, & log
+# 5. Folder dokumentasi lokal, catatan asisten AI, & artefak internal (tetap ada di lokal)
+/docs/
+.antigravityrules
+ARTIFACT-1_Struktur-Folder-StokSarjana.md
+.gemini/
+.cursor/
+.claude/
+
+# 6. File sistem OS, editor, & log
 .DS_Store
 __MACOSX/
 Thumbs.db
@@ -59,3 +76,6 @@ Thumbs.db
 !.vscode/extensions.json
 .idea/
 *.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*

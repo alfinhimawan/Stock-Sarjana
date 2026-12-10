@@ -1,0 +1,336 @@
+{
+  "info": {
+    "name": "StokSarjana Core API (/api/v1)",
+    "description": "Koleksi pengujian REST API StokSarjana (Tim A26-CS281, W8-W14): mencakup skenario sukses (200/201) dan negatif (400/401/404).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000/api/v1" },
+    { "key": "token", "value": "" },
+    { "key": "username", "value": "koordinator" },
+    { "key": "password", "value": "GantiDenganPasswordKoordinator" },
+    { "key": "today", "value": "2026-12-08" }
+  ],
+  "item": [
+    {
+      "name": "01. System & Auth (W8)",
+      "item": [
+        {
+          "name": "GET /health (200 Publik)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Success true', () => pm.expect(pm.response.json().success).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login — Valid (200 + Simpan Token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "if (body.data && body.data.token) { pm.collectionVariables.set('token', body.data.token); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login — Body Kosong (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Code VALIDATION_ERROR', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION_ERROR'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST /auth/login — Sandi Salah (401 INVALID_CREDENTIALS)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"sandi-salah\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Code INVALID_CREDENTIALS', () => pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /auth/me — Token Tidak Valid (401 UNAUTHENTICATED)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer token-salah" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /auth/me — Valid (200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /endpoint-tidak-ada — 404 NOT_FOUND",
+          "request": { "method": "GET", "url": "{{baseUrl}}/endpoint-tidak-ada" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Code NOT_FOUND', () => pm.expect(pm.response.json().error.code).to.eql('NOT_FOUND'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Master & Stok Masuk/Keluar (W9)",
+      "item": [
+        {
+          "name": "GET /items (6 Potongan Ayam)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/items"
+          }
+        },
+        {
+          "name": "PUT /stock/opening (Set Stok Awal)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"effective_date\": \"{{today}}\",\n  \"items\": [{ \"item_id\": 1, \"quantity\": 20 }]\n}"
+            },
+            "url": "{{baseUrl}}/stock/opening"
+          }
+        },
+        {
+          "name": "POST /stock-in — 50 Potong Rp750.000 (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entry_date\": \"{{today}}\",\n  \"supplier_name\": \"Supplier Utama AGS\",\n  \"source\": \"manual\",\n  \"items\": [{ \"item_id\": 1, \"quantity\": 50, \"total_price\": 750000 }]\n}"
+            },
+            "url": "{{baseUrl}}/stock-in"
+          }
+        },
+        {
+          "name": "POST /stock-in — Tipe Salah (400 VALIDATION_ERROR)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"entry_date\": \"{{today}}\",\n  \"source\": \"manual\",\n  \"items\": [{ \"item_id\": 1, \"quantity\": \"abc\", \"total_price\": -100 }]\n}"
+            },
+            "url": "{{baseUrl}}/stock-in"
+          }
+        },
+        {
+          "name": "GET /stock-in/summary?group_by=day",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/stock-in/summary?group_by=day"
+          }
+        },
+        {
+          "name": "POST /stock-out — Shift 1 (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usage_date\": \"{{today}}\",\n  \"shift\": 1,\n  \"items\": [{ \"item_id\": 1, \"quantity\": 30 }]\n}"
+            },
+            "url": "{{baseUrl}}/stock-out"
+          }
+        },
+        {
+          "name": "GET /stock/movements",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/stock/movements?page=1&limit=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Sisa Stok, Ambang Batas, & Opname (W10)",
+      "item": [
+        {
+          "name": "GET /stock/balance",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/stock/balance"
+          }
+        },
+        {
+          "name": "GET /thresholds",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/thresholds"
+          }
+        },
+        {
+          "name": "PATCH /thresholds/1 (Ubah Ambang Manual)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"min_stock\": 20\n}" },
+            "url": "{{baseUrl}}/thresholds/1"
+          }
+        },
+        {
+          "name": "POST /thresholds/1/reset (Reset ke Default DS)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/thresholds/1/reset"
+          }
+        },
+        {
+          "name": "POST /opname (Catat Opname)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"opname_date\": \"{{today}}\",\n  \"note\": \"Opname harian\",\n  \"items\": [{ \"item_id\": 1, \"physical_stock\": 13 }]\n}"
+            },
+            "url": "{{baseUrl}}/opname"
+          }
+        },
+        {
+          "name": "GET /opname",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/opname?page=1&limit=20"
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Rekomendasi Pembelian & Scan Nota AI (W11 / W6)",
+      "item": [
+        {
+          "name": "GET /recommendations/purchase?horizon_days=1",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/recommendations/purchase?horizon_days=1"
+          }
+        },
+        {
+          "name": "GET /recommendations (Riwayat)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/recommendations?page=1&limit=20"
+          }
+        },
+        {
+          "name": "POST /receipts/scan (Multipart image)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "image", "type": "file", "src": "" }]
+            },
+            "url": "{{baseUrl}}/receipts/scan"
+          }
+        }
+      ]
+    }
+  ]
+}

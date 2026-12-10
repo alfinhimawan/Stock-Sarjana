@@ -1,0 +1,341 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 45 20% 96%;
+    --foreground: 240 4% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 4% 12%;
+    --primary: 21 90% 48%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 42 16% 94%;
+    --secondary-foreground: 240 4% 12%;
+    --muted: 42 14% 94%;
+    --muted-foreground: 240 2% 44%;
+    --accent: 28 100% 96%;
+    --accent-foreground: 21 89% 40%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 35 12% 90%;
+    --input: 35 12% 87%;
+    --ring: 21 90% 48%;
+    --radius: 0.875rem;
+    --target-size: 24px;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
+  html {
+    font-family:
+      -apple-system,
+      BlinkMacSystemFont,
+      'SF Pro Display',
+      'SF Pro Text',
+      'Inter',
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+    color: #1d1d1f;
+    background-color: #f8f7f4;
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-block-size: 100svh;
+    background-color: #f8f7f4;
+    background-image: radial-gradient(
+      ellipse 80% 42% at 50% -10%,
+      rgba(245, 158, 11, 0.08),
+      transparent 70%
+    );
+    background-attachment: fixed;
+    overflow-wrap: break-word;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  img,
+  video {
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  :where(a, code) {
+    overflow-wrap: anywhere;
+  }
+
+  :where(button, select, textarea, input:not([type='checkbox'], [type='radio']), [role='button'], nav a) {
+    min-block-size: var(--target-size);
+    min-inline-size: var(--target-size);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.field-input:is(:user-invalid, .user-invalid-fallback) {
+  border-color: #ef4444;
+  background-color: #fef2f2;
+}
+
+/* ==========================================================================
+   Apple Frosted Navigation Drawer (<dialog> + CSS scroll-snap + scroll fade)
+   ========================================================================== */
+.nav-drawer {
+  --drawer-width: min(17.5rem, 84dvw, 100dvw - 24px);
+  --drawer-backdrop: 0;
+
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.nav-drawer:not([open]) {
+  display: none;
+}
+
+.nav-drawer::backdrop {
+  background: #1c1917;
+  opacity: calc(var(--drawer-backdrop) * 0.42);
+  backdrop-filter: blur(2px);
+}
+
+.nav-drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+.nav-drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.nav-drawer-scroller::after {
+  content: '';
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.nav-drawer-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(24px);
+  color: #1d1d1f;
+  overflow-y: auto;
+  scroll-snap-align: start;
+  scrollbar-width: thin;
+  border-right: 1px solid rgba(28, 25, 23, 0.07);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 24px 48px -12px rgba(28, 25, 23, 0.18);
+}
+
+@supports (animation-timeline: scroll()) {
+  @property --drawer-backdrop {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 0;
+  }
+
+  .nav-drawer {
+    timeline-scope: --drawer-fade;
+    animation: fade-drawer-backdrop linear both;
+    animation-timeline: --drawer-fade;
+  }
+
+  .nav-drawer-scroller {
+    scroll-timeline: --drawer-fade x;
+  }
+
+  @keyframes fade-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 1;
+    }
+    100% {
+      --drawer-backdrop: 0;
+    }
+  }
+}
+
+/* ==========================================================================
+   Accessible Apple-style Custom Scrollbar (standard + WebKit fallback)
+   ========================================================================== */
+.apple-scrollbar {
+  --scrollbar-thumb: #9e9990;
+  --scrollbar-track: #f4f3ef;
+
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-gutter: stable;
+}
+
+@supports not (scrollbar-color: auto) {
+  .apple-scrollbar {
+    scrollbar-width: auto;
+  }
+
+  .apple-scrollbar::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .apple-scrollbar::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 9999px;
+  }
+
+  .apple-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+    border: 2px solid var(--scrollbar-track);
+  }
+}
+
+/* ==========================================================================
+   Responsive Data Table (Apple clean rows + bounded scroll + mobile cards)
+   ========================================================================== */
+.responsive-table-wrapper {
+  width: 100%;
+  max-inline-size: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+  container-name: data-table;
+  border-radius: 0.875rem;
+}
+
+.responsive-table-wrapper:focus-visible {
+  outline: 2px solid #ea580c;
+  outline-offset: 2px;
+}
+
+.responsive-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.responsive-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  box-shadow: inset 0 -1px 0 rgba(28, 25, 23, 0.06);
+}
+
+@container data-table (width < 580px) {
+  .responsive-table,
+  .responsive-table tbody,
+  .responsive-table tr,
+  .responsive-table td,
+  .responsive-table tbody th {
+    display: block;
+    width: 100%;
+  }
+
+  .responsive-table thead {
+    display: none;
+  }
+
+  .responsive-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .responsive-table tbody tr {
+    background: #faf9f6;
+    border: 1px solid rgba(28, 25, 23, 0.06);
+    border-radius: 1rem;
+    padding: 0.875rem 1rem;
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.03);
+  }
+
+  .responsive-table tbody tr td,
+  .responsive-table tbody tr th {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid rgba(28, 25, 23, 0.05);
+    text-align: right;
+  }
+
+  .responsive-table tbody tr td:last-child,
+  .responsive-table tbody tr th:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .responsive-table tbody tr td:first-child,
+  .responsive-table tbody tr th:first-child {
+    padding-top: 0;
+  }
+
+  .responsive-table tbody tr td::before,
+  .responsive-table tbody tr th::before {
+    content: attr(data-label);
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6e6e73;
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
+.mobile-topbar {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: max(1rem, env(safe-area-inset-left, 0px));
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
+}

@@ -224,6 +224,31 @@ function createInMemoryStockHarness() {
     }),
   };
 
+  const dsUsageRepository = {
+    findRecentUnifiedUsage: jest.fn(async ({ beforeOrOnDate, limit }) => [
+      {
+        tanggal: beforeOrOnDate,
+        pemakaian_ayam: 240,
+        sumber: 'data_science',
+        periode_akademik: 'Kuliah Aktif',
+        is_kuliah_aktif: 1,
+        is_akhir_pekan: 0,
+        is_libur_nasional_cuti: 0,
+        is_libur_semester: 0,
+      },
+      {
+        tanggal: addDays(beforeOrOnDate, -1),
+        pemakaian_ayam: 0,
+        sumber: 'data_science',
+        periode_akademik: 'Akhir Pekan',
+        is_kuliah_aktif: 0,
+        is_akhir_pekan: 1,
+        is_libur_nasional_cuti: 0,
+        is_libur_semester: 0,
+      },
+    ].slice(0, limit)),
+  };
+
   const app = createApp({
     itemDeps: { itemRepository },
     stockDeps: {
@@ -231,6 +256,7 @@ function createInMemoryStockHarness() {
       itemRepository,
       stockOpeningRepository,
       stockMovementRepository,
+      dsUsageRepository,
     },
     stockInDeps: {
       withTransaction,
@@ -275,6 +301,7 @@ describe('Integration (W9) — Items, Stok Awal, Stok Masuk, Stok Keluar Terkunc
       ['post', '/api/v1/stock-out'],
       ['get', '/api/v1/stock-out'],
       ['get', '/api/v1/stock/movements'],
+      ['get', '/api/v1/stock/usage-history'],
     ];
 
     for (const [method, url] of endpoints) {
@@ -492,5 +519,27 @@ describe('Integration (W9) — Items, Stok Awal, Stok Masuk, Stok Keluar Terkunc
       .put(`/api/v1/stock-out/${randomId}`)
       .set('Authorization', `Bearer ${authToken}`);
     expect(putOut.status).toBe(404);
+  });
+
+  test('GET /api/v1/stock/usage-history mengembalikan seri pemakaian harian ASC & menolak parameter tidak valid', async () => {
+    const { app } = createInMemoryStockHarness();
+
+    const okRes = await request(app)
+      .get('/api/v1/stock/usage-history?days=30')
+      .set('Authorization', `Bearer ${authToken}`);
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.success).toBe(true);
+    expect(okRes.body.data.days_requested).toBe(30);
+    expect(okRes.body.data.items).toHaveLength(2);
+    // Urutan ASC (tanggal lebih lama di indeks 0)
+    expect(okRes.body.data.items[0].date < okRes.body.data.items[1].date).toBe(true);
+    expect(okRes.body.data.items[1].usage).toBe(240);
+    expect(okRes.body.data.items[1].is_academic_active).toBe(true);
+
+    const invalidRes = await request(app)
+      .get('/api/v1/stock/usage-history?days=9999')
+      .set('Authorization', `Bearer ${authToken}`);
+    expect(invalidRes.status).toBe(400);
+    expect(invalidRes.body.error.code).toBe('VALIDATION_ERROR');
   });
 });

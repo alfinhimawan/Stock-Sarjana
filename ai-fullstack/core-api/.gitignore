@@ -1,0 +1,25 @@
+# ==============================================================================
+# ai-fullstack/core-api — Node.js / Express / Jest / Vercel .gitignore
+# ==============================================================================
+
+# Environment & rahasia (hanya .env.example yang di-commit)
+.env
+.env.*
+!.env.example
+
+# Dependensi, cache, & coverage test
+node_modules/
+coverage/
+.eslintcache
+.vercel/
+
+# File sementara & log
+uploads/
+tmp/
+logs/
+*.log
+npm-debug.log*
+
+# File OS
+.DS_Store
+Thumbs.db

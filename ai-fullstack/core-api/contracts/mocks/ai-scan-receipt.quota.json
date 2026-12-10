@@ -1,0 +1,6 @@
+{
+  "detail": {
+    "code": "AI_QUOTA_EXCEEDED",
+    "message": "Kuota API layanan Vision sementara terlampaui."
+  }
+}

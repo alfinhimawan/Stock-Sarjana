@@ -1,0 +1,33 @@
+# ==============================================================================
+# ai-service — Python / FastAPI / ML Service .gitignore
+# ==============================================================================
+
+# Environment & API keys (hanya .env.example yang di-commit)
+.env
+.env.*
+!.env.example
+
+# Python bytecode & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Test, lint, & coverage cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# File sementara & log
+tmp/
+uploads/
+logs/
+*.log
+
+# File OS
+.DS_Store
+Thumbs.db

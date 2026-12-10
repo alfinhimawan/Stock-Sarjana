@@ -384,11 +384,11 @@ def tab_ringkasan(
             catatan_geser = " Geser bilah di bawah grafik untuk melihat tanggal lainnya." if pakai_zoom else ""
             render_temuan_box(
                 "Temuan analisis",
-                f"Selama <strong>{escape(tgl_awal_j)} – {escape(tgl_akhir_j)}</strong>{_catatan_filter_musim(filter_meta)}, "
-                f"rata-rata pemakaian ayam {'per hari buka' if hanya_buka else 'per hari kalender'} tercatat <strong>{angka_id(rata_jendela, 1)} potong/hari</strong> "
-                f"dengan puncak pemakaian ayam <strong>{angka_id(float(puncak_row['pemakaian_terfilter']), 0)} potong</strong> pada "
+                f"Selama {escape(tgl_awal_j)} – {escape(tgl_akhir_j)}{_catatan_filter_musim(filter_meta)}, "
+                f"rata-rata pemakaian ayam {'per hari buka' if hanya_buka else 'per hari kalender'} tercatat {angka_id(rata_jendela, 1)} potong/hari "
+                f"dengan puncak pemakaian ayam {angka_id(float(puncak_row['pemakaian_terfilter']), 0)} potong pada "
                 f"{escape(str(puncak_row['nama_hari']))}, {escape(tgl_puncak_j)}. "
-                f"Jaga cadangan stok ayam minimal <strong>{int(ss_target)} potong</strong> di kulkas.{catatan_geser}",
+                f"Jaga cadangan stok ayam minimal {int(ss_target)} potong di kulkas.{catatan_geser}",
             )
         else:
             basis_f["bulan_tahun"] = basis_f["dt"].dt.to_period("M").dt.to_timestamp()
@@ -511,7 +511,7 @@ def tab_ringkasan(
             yr_means = basis_f.groupby("tahun")["pemakaian_terfilter"].mean().sort_index()
             basis_kata = "hari buka" if hanya_buka else "hari kalender"
             if len(yr_means) >= 2:
-                parts_yr = [f"<strong>{angka_id(float(v), 1)} potong/hari</strong> ({int(yr)})" for yr, v in yr_means.items()]
+                parts_yr = [f"{angka_id(float(v), 1)} potong/hari ({int(yr)})" for yr, v in yr_means.items()]
                 arah_kata = "turun" if float(yr_means.iloc[-1]) < float(yr_means.iloc[0]) else "berubah"
                 rangkaian_yr = (
                     f"{arah_kata} dari {parts_yr[0]} menjadi {parts_yr[1]}"
@@ -531,9 +531,9 @@ def tab_ringkasan(
                 val_only = float(yr_means.iloc[0])
                 bln_puncak = m_chart.loc[m_chart["rata_potong"].idxmax()]
                 teks_temuan_tren = (
-                    f"Rata-rata pemakaian ayam ({basis_kata}) pada <strong>{yr_only}</strong>{_catatan_filter_musim(filter_meta)} tercatat "
-                    f"<strong>{angka_id(val_only, 1)} potong/hari</strong> ({len(basis_f)} {basis_kata}), dengan puncak pemakaian ayam bulanan pada "
-                    f"<strong>{escape(str(bln_puncak['bulan_label']))} ({angka_id(float(bln_puncak['rata_potong']), 1)} potong/hari)</strong>."
+                    f"Rata-rata pemakaian ayam ({basis_kata}) pada {yr_only}{_catatan_filter_musim(filter_meta)} tercatat "
+                    f"{angka_id(val_only, 1)} potong/hari ({len(basis_f)} {basis_kata}), dengan puncak pemakaian ayam bulanan pada "
+                    f"{escape(str(bln_puncak['bulan_label']))} ({angka_id(float(bln_puncak['rata_potong']), 1)} potong/hari)."
                 )
             render_temuan_box("Temuan analisis", teks_temuan_tren)
 
@@ -821,10 +821,10 @@ def tab_pola(
                     landai_row = buka_dow.loc[buka_dow["rata_potong"].idxmin()]
                     cat_kalender = "" if hanya_buka else " (dihitung dari seluruh hari kalender termasuk hari libur)"
                     teks_temuan_dow = (
-                        f"Pemakaian ayam paling ramai jatuh pada hari <strong>{escape(str(puncak_row['nama_hari']))}</strong> "
-                        f"(<strong>{angka_id(float(puncak_row['rata_potong']), 0)} potong/hari</strong>, di atas rata-rata pemakaian ayam "
-                        f"{angka_id(rata_buka_dow, 0)} potong), paling sepi pada <strong>{escape(str(landai_row['nama_hari']))} "
-                        f"({angka_id(float(landai_row['rata_potong']), 0)} potong)</strong>, dan outlet AGS tutup rutin setiap Minggu"
+                        f"Pemakaian ayam paling ramai jatuh pada hari {escape(str(puncak_row['nama_hari']))} "
+                        f"({angka_id(float(puncak_row['rata_potong']), 0)} potong/hari, di atas rata-rata pemakaian ayam "
+                        f"{angka_id(rata_buka_dow, 0)} potong), paling sepi pada {escape(str(landai_row['nama_hari']))} "
+                        f"({angka_id(float(landai_row['rata_potong']), 0)} potong), dan outlet AGS tutup rutin setiap Minggu"
                         f"{_catatan_filter_musim(filter_meta)}{cat_kalender}."
                     )
             render_temuan_box("Temuan analisis", teks_temuan_dow)
@@ -1000,17 +1000,17 @@ def tab_pola(
                     potongan_kalimat = []
                     if "pkkmb_awal_gasal" in skala_map:
                         potongan_kalimat.append(
-                            f"naik menjadi <strong>{angka_id(float(skala_map['pkkmb_awal_gasal']), 2)}x</strong> "
+                            f"naik menjadi {angka_id(float(skala_map['pkkmb_awal_gasal']), 2)}x "
                             f"({angka_id(float(rata_map['pkkmb_awal_gasal']), 0)} potong/hari) saat PKKMB"
                         )
                     turun_parts = []
                     if "libur_semester" in skala_map:
                         turun_parts.append(
-                            f"<strong>{angka_id(float(skala_map['libur_semester']), 2)}x</strong> saat libur semester"
+                            f"{angka_id(float(skala_map['libur_semester']), 2)}x saat libur semester"
                         )
                     if "ramadhan_lebaran" in skala_map:
                         turun_parts.append(
-                            f"<strong>{angka_id(float(skala_map['ramadhan_lebaran']), 2)}x</strong> saat Ramadhan &amp; Lebaran"
+                            f"{angka_id(float(skala_map['ramadhan_lebaran']), 2)}x saat Ramadhan &amp; Lebaran"
                         )
                     if turun_parts:
                         potongan_kalimat.append("turun ke " + " dan ".join(turun_parts))
@@ -1018,14 +1018,14 @@ def tab_pola(
                     if potongan_kalimat:
                         inti = ", lalu ".join(potongan_kalimat) if len(potongan_kalimat) == 2 else potongan_kalimat[0]
                         teks_temuan_acad = (
-                            f"Dibanding masa Kuliah Aktif (<strong>{angka_id(patokan, 0)} potong/hari</strong>), rata-rata pemakaian ayam harian AGS {inti}"
+                            f"Dibanding masa Kuliah Aktif ({angka_id(patokan, 0)} potong/hari), rata-rata pemakaian ayam harian AGS {inti}"
                             f"{_catatan_filter_musim(filter_meta)}."
                         )
                     else:
                         row_satu = acad_df.iloc[-1]
                         teks_temuan_acad = (
-                            f"Rentang filter terpilih hanya mencakup masa <strong>{escape(str(row_satu['musim']))}</strong> "
-                            f"dengan rata-rata pemakaian ayam harian <strong>{angka_id(float(row_satu['rata_potong']), 0)} potong/hari</strong> "
+                            f"Rentang filter terpilih hanya mencakup masa {escape(str(row_satu['musim']))} "
+                            f"dengan rata-rata pemakaian ayam harian {angka_id(float(row_satu['rata_potong']), 0)} potong/hari "
                             f"({int(row_satu['hari_buka'])} hari buka){_catatan_filter_musim(filter_meta)}."
                         )
             render_temuan_box("Temuan analisis", teks_temuan_acad)
@@ -1207,20 +1207,20 @@ def tab_pola(
             )
 
         rop_fokus = int(ss_row["rop_pagi_pra_supplier"])
-        subjek_shift = "keenam potongan ayam" if sel_potongan == LABEL_TOTAL else f"ayam bagian <strong>{escape(sel_potongan)}</strong>"
+        subjek_shift = "keenam potongan ayam" if sel_potongan == LABEL_TOTAL else f"ayam bagian {escape(sel_potongan)}"
         ket_basis_shift = (
-            f" Angka per shift ini dihitung dari buku keluar dapur pada <strong>{n_hari_shift_buka} hari buka bersih November 2026</strong> "
-            f"(total <strong>{angka_id(s1_val + s2_val, 0)} potong</strong>, tanpa <em>outlier</em> salah tulis Shift 1 tanggal 3 November), "
-            f"sedangkan total pemakaian fisik pada {n_hari_fisik_buka} hari buka tercatat <strong>{angka_id(tot_fisik_sub, 0)} potong</strong>."
+            f" Angka per shift ini dihitung dari buku keluar dapur pada {n_hari_shift_buka} hari buka bersih November 2026 "
+            f"(total {angka_id(s1_val + s2_val, 0)} potong, tanpa <em>outlier</em> salah tulis Shift 1 tanggal 3 November), "
+            f"sedangkan total pemakaian fisik pada {n_hari_fisik_buka} hari buka tercatat {angka_id(tot_fisik_sub, 0)} potong."
             if ada_outlier_3nov
-            else f" Angka per shift ini dihitung dari buku keluar dapur pada <strong>{n_hari_shift_buka} hari buka terpilih</strong> "
-            f"(total <strong>{angka_id(s1_val + s2_val, 0)} potong</strong> buku keluar dibanding <strong>{angka_id(tot_fisik_sub, 0)} potong</strong> pemakaian fisik)."
+            else f" Angka per shift ini dihitung dari buku keluar dapur pada {n_hari_shift_buka} hari buka terpilih "
+            f"(total {angka_id(s1_val + s2_val, 0)} potong buku keluar dibanding {angka_id(tot_fisik_sub, 0)} potong pemakaian fisik)."
         )
         render_temuan_box(
             "Temuan analisis",
-            f"Sebanyak <strong>{angka_id(p1, 1)}%</strong> pemakaian {subjek_shift} habis pada <strong>Shift 1</strong> (pagi hingga pukul 15.00) "
-            f"dan <strong>{angka_id(p2, 1)}%</strong> pada Shift 2. Karena kiriman ayam dari pemasok baru datang pukul <strong>10.00–12.00 WIB</strong>, "
-            f"dapur AGS perlu menyiapkan stok ayam siap olah sekitar <strong>{rop_fokus} potong</strong> sejak buka pagi.{ket_basis_shift}",
+            f"Sebanyak {angka_id(p1, 1)}% pemakaian {subjek_shift} habis pada Shift 1 (pagi hingga pukul 15.00) "
+            f"dan {angka_id(p2, 1)}% pada Shift 2. Karena kiriman ayam dari pemasok baru datang pukul 10.00–12.00 WIB, "
+            f"dapur AGS perlu menyiapkan stok ayam siap olah sekitar {rop_fokus} potong sejak buka pagi.{ket_basis_shift}",
         )
 
         if dow_summary_tbl is not None or acad_summary_tbl is not None:
@@ -1427,17 +1427,17 @@ def tab_audit(
                 row_pot = part_df[part_df["bahan"] == sel_potongan].iloc[0]
                 sel_jatah = int(row_pot["pemakaian_fisik"]) - int(row_pot["jatah_standar"])
                 sorotan_pot = (
-                    f" Potongan ayam <strong>{escape(sel_potongan)}</strong> terpakai <strong>{angka_id(float(row_pot['pemakaian_fisik']), 0)} potong "
-                    f"({angka_id(float(row_pot['persen']), 1)}%)</strong>, berselisih <strong>{sel_jatah:+d} potong</strong> dari takaran paket pemasok."
+                    f" Potongan ayam {escape(sel_potongan)} terpakai {angka_id(float(row_pot['pemakaian_fisik']), 0)} potong "
+                    f"({angka_id(float(row_pot['persen']), 1)}%), berselisih {sel_jatah:+d} potong dari takaran paket pemasok."
                 )
             menthok_fillet = round(dl_aktual / 2)
             porsi_jual_bersih = max(0, total_window - menthok_fillet)
             render_temuan_box(
                 "Temuan analisis",
-                f"Pemakaian lima potongan karkas ayam (<strong>{angka_id(total_karkas, 0)} potong</strong>) cocok dengan pasokan "
-                f"<strong>{ekor_setara} ekor AYAM POTONG 9 SARJANA BEKU</strong> (rasio 2:2:2:2:1). Potongan <strong>Dada Lembut ({dl_aktual} potong = {batch_dl} batch)</strong> "
-                f"diolah sendiri di dapur AGS dengan mem-<em>fillet</em> <strong>{menthok_fillet} potong Menthok</strong> (10 Menthok menjadi 20 potong Dada Lembut), "
-                f"sehingga total {angka_id(total_window, 0)} potong pergerakan keluar 6 buku setara <strong>{angka_id(porsi_jual_bersih, 0)} porsi ayam siap jual bersih</strong>.{sorotan_pot}",
+                f"Pemakaian lima potongan karkas ayam ({angka_id(total_karkas, 0)} potong) cocok dengan pasokan "
+                f"{ekor_setara} ekor AYAM POTONG 9 SARJANA BEKU (rasio 2:2:2:2:1). Potongan Dada Lembut ({dl_aktual} potong = {batch_dl} batch) "
+                f"diolah sendiri di dapur AGS dengan mem-<em>fillet</em> {menthok_fillet} potong Menthok (10 Menthok menjadi 20 potong Dada Lembut), "
+                f"sehingga total {angka_id(total_window, 0)} potong pergerakan keluar 6 buku setara {angka_id(porsi_jual_bersih, 0)} porsi ayam siap jual bersih.{sorotan_pot}",
             )
 
     with col2:
@@ -1579,24 +1579,24 @@ def tab_audit(
             if sel_potongan == LABEL_TOTAL and is_full_nov:
                 render_temuan_box(
                     "Temuan analisis",
-                    "Selisih stok ayam pada SO <strong>+268 potong</strong> berasal dari <strong>4 kejadian (2 di buku dapur &amp; 2 di rumus/sel spreadsheet)</strong>: "
-                    "salah tulis ayam keluar Shift 1 pada <strong>3 Nov (+171 potong)</strong>, catatan keluar Dada Lembut tanpa catatan stok masuk pada <strong>23 Nov (+20 potong)</strong>, "
-                    "kolom fisik SO Dada Lembut kosong pada <strong>14–16 Nov (-20/+20 potong)</strong>, serta rumus Stok Awal ayam yang bergeser ke H-2 pada <strong>26–28 Nov (+67 potong bersih)</strong>. "
-                    "Sisanya <strong>+10 potong</strong> merupakan selisih pencatatan harian wajar.",
+                    "Selisih stok ayam pada SO +268 potong berasal dari 4 kejadian (2 di buku dapur &amp; 2 di rumus/sel spreadsheet): "
+                    "salah tulis ayam keluar Shift 1 pada 3 Nov (+171 potong), catatan keluar Dada Lembut tanpa catatan stok masuk pada 23 Nov (+20 potong), "
+                    "kolom fisik SO Dada Lembut kosong pada 14–16 Nov (-20/+20 potong), serta rumus Stok Awal ayam yang bergeser ke H-2 pada 26–28 Nov (+67 potong bersih). "
+                    "Sisanya +10 potong merupakan selisih pencatatan harian wajar.",
                 )
             else:
                 tot_selisih_sub = int(round(float(so_daily["selisih_so"].sum()))) if not so_daily.empty else 0
                 hari_selisih_sub = int((so_daily["selisih_so"] != 0).sum()) if not so_daily.empty else 0
                 jenis_anom = [ANOMALI_LABEL.get(str(k), str(k)).split(":")[0] for k in anom["flag_anomali"].unique()]
                 rincian_anom = (
-                    f"terdapat <strong>{len(anom)} baris dikoreksi</strong> ({', '.join(sorted(set(jenis_anom)))})"
+                    f"terdapat {len(anom)} baris dikoreksi ({', '.join(sorted(set(jenis_anom)))})"
                     if not anom.empty
                     else "seluruh baris berada dalam batas pencatatan normal"
                 )
                 render_temuan_box(
                     "Temuan analisis",
-                    f"Pada potongan ayam <strong>{escape(sub_fokus_so)} ({escape(lbl_cakupan_nov)})</strong>, total selisih stok ayam pada SO tercatat "
-                    f"<strong>{tot_selisih_sub:+d} potong</strong> di {hari_selisih_sub} dari {len(so_daily)} hari hitung fisik, dengan {rincian_anom}.",
+                    f"Pada potongan ayam {escape(sub_fokus_so)} ({escape(lbl_cakupan_nov)}), total selisih stok ayam pada SO tercatat "
+                    f"{tot_selisih_sub:+d} potong di {hari_selisih_sub} dari {len(so_daily)} hari hitung fisik, dengan {rincian_anom}.",
                 )
 
     anom["penjelasan"] = anom["flag_anomali"].map(lambda k: ANOMALI_LABEL.get(k, k))
@@ -1825,15 +1825,15 @@ def render_kalkulator_belanja(
             ek_b = max(1, ekor_pesan)
             render_temuan_box(
                 "Konversi pesanan pemasok",
-                f"Jumlah beli ayam ini setara <strong>{ek_b} ekor AYAM POTONG 9 SARJANA BEKU</strong> ({ek_b * 9} potong karkas rasio 2:2:2:2:1), "
-                f"sedangkan potongan <strong>Dada Lembut</strong> dibuat di dapur AGS lewat <em>fillet</em> Menthok (10 Menthok menjadi 20 potong).{escape(catatan_sore)} "
-                f"Sebagai pembanding, rata-rata pemakaian ayam 7 hari buka terakhir pada filter aktif (s.d. {escape(tgl_ref_7)}) menyarankan beli <strong>{rekom_fallback} potong</strong>.",
+                f"Jumlah beli ayam ini setara {ek_b} ekor AYAM POTONG 9 SARJANA BEKU ({ek_b * 9} potong karkas rasio 2:2:2:2:1), "
+                f"sedangkan potongan Dada Lembut dibuat di dapur AGS lewat <em>fillet</em> Menthok (10 Menthok menjadi 20 potong).{escape(catatan_sore)} "
+                f"Sebagai pembanding, rata-rata pemakaian ayam 7 hari buka terakhir pada filter aktif (s.d. {escape(tgl_ref_7)}) menyarankan beli {rekom_fallback} potong.",
             )
         else:
             render_temuan_box(
                 "Catatan perhitungan",
                 f"Pembanding rata-rata pemakaian ayam 7 hari buka terakhir pada filter aktif (s.d. {escape(tgl_ref_7)}) menyarankan beli "
-                f"<strong>{rekom_fallback} potong</strong>.{escape(catatan_sore)}",
+                f"{rekom_fallback} potong.{escape(catatan_sore)}",
             )
 
 
@@ -2009,11 +2009,11 @@ def tab_safety_stock(
             rasio_t = sisa_t / max(1.0, float(ss_t))
             render_temuan_box(
                 "Temuan analisis",
-                f"Angka safety stock ayam <strong>{ss_t} potong</strong> berasal dari perhitungan statistik W3 pada 25 hari buka November 2026 "
-                f"(service level 95%: <strong>1,645 &times; simpangan baku pemakaian harian {angka_id(std_t, 2)} potong &times; &radic;{angka_id(lt_t, 0)} hari lead time = {ss_stat_t} potong</strong>, "
-                f"dibulatkan ke atas ke kelipatan 10 menjadi <strong>{ss_t} potong</strong>). "
-                f"Rata-rata sisa stok ayam malam di kulkas AGS mencapai <strong>{angka_id(sisa_t, 1)} potong</strong> (<strong>{angka_id(rasio_t, 2)}x</strong> safety stock ayam <strong>{ss_t} potong</strong>) "
-                f"dan melebihi kebutuhan stok ayam siap buka pagi (<strong>{rop_t} potong</strong>). Stok ayam menumpuk karena pesanan ayam harian selama ini masih dipatok rata "
+                f"Angka safety stock ayam {ss_t} potong berasal dari perhitungan statistik W3 pada 25 hari buka November 2026 "
+                f"(service level 95%: 1,645 &times; simpangan baku pemakaian harian {angka_id(std_t, 2)} potong &times; &radic;{angka_id(lt_t, 0)} hari lead time = {ss_stat_t} potong, "
+                f"dibulatkan ke atas ke kelipatan 10 menjadi {ss_t} potong). "
+                f"Rata-rata sisa stok ayam malam di kulkas AGS mencapai {angka_id(sisa_t, 1)} potong ({angka_id(rasio_t, 2)}x safety stock ayam {ss_t} potong) "
+                f"dan melebihi kebutuhan stok ayam siap buka pagi ({rop_t} potong). Stok ayam menumpuk karena pesanan ayam harian selama ini masih dipatok rata "
                 "20–40 ekor ayam utuh tanpa melihat sisa stok ayam malam dan naik-turunnya penjualan.",
             )
         else:
@@ -2024,16 +2024,16 @@ def tab_safety_stock(
             rop_p = int(ss_row["rop_pagi_pra_supplier"])
             rasio_p = sisa_p / max(1.0, float(ss_p))
             posisi_txt = (
-                f"melebihi kebutuhan stok ayam siap buka pagi (<strong>{rop_p} potong</strong>) karena potongan ini ikut terbawa pesanan paket ayam utuh harian"
+                f"melebihi kebutuhan stok ayam siap buka pagi ({rop_p} potong) karena potongan ini ikut terbawa pesanan paket ayam utuh harian"
                 if sisa_p > rop_p
-                else f"lebih rendah dari kebutuhan stok ayam siap buka pagi (<strong>{rop_p} potong</strong>) karena potongan ini baru di-<em>fillet</em> di dapur AGS sesuai kebutuhan harian"
+                else f"lebih rendah dari kebutuhan stok ayam siap buka pagi ({rop_p} potong) karena potongan ini baru di-<em>fillet</em> di dapur AGS sesuai kebutuhan harian"
             )
             render_temuan_box(
                 "Temuan analisis",
-                f"Safety stock potongan <strong>{escape(sel_potongan)}</strong> sebesar <strong>{ss_p} potong</strong> dihitung dari rumus W3 pada 25 hari buka November 2026 "
-                f"(service level 95%: <strong>1,645 &times; simpangan baku harian {angka_id(std_p, 2)} potong &times; &radic;{angka_id(lt_p, 0)} hari lead time</strong>, dibulatkan ke atas). "
-                f"Rata-rata sisa stok malam potongan <strong>{escape(sel_potongan)}</strong> tercatat <strong>{angka_id(sisa_p, 1)} potong</strong> "
-                f"(<strong>{angka_id(rasio_p, 2)}x</strong> safety stock <strong>{ss_p} potong</strong>), {posisi_txt}.",
+                f"Safety stock potongan {escape(sel_potongan)} sebesar {ss_p} potong dihitung dari rumus W3 pada 25 hari buka November 2026 "
+                f"(service level 95%: 1,645 &times; simpangan baku harian {angka_id(std_p, 2)} potong &times; &radic;{angka_id(lt_p, 0)} hari lead time, dibulatkan ke atas). "
+                f"Rata-rata sisa stok malam potongan {escape(sel_potongan)} tercatat {angka_id(sisa_p, 1)} potong "
+                f"({angka_id(rasio_p, 2)}x safety stock {ss_p} potong), {posisi_txt}.",
             )
 
         with st.expander("Tabel parameter safety stock ayam"):
@@ -2276,8 +2276,8 @@ def tab_evaluasi(
         )
         render_temuan_box(
             "Temuan analisis",
-            f"Pada periode <strong>{escape(SEGMEN_EVAL_LABEL.get(sel_seg, sel_seg))}</strong> ({escape(ket_pot_eval.lower())}), "
-            "prediksi pemakaian ayam dari <strong>Random Forest + Kalender UNY</strong> mampu mengikuti pola ramai di awal pekan serta jadwal tutup rutin hari Minggu tanpa menghasilkan angka prediksi negatif.",
+            f"Pada periode {escape(SEGMEN_EVAL_LABEL.get(sel_seg, sel_seg))} ({escape(ket_pot_eval.lower())}), "
+            "prediksi pemakaian ayam dari Random Forest + Kalender UNY mampu mengikuti pola ramai di awal pekan serta jadwal tutup rutin hari Minggu tanpa menghasilkan angka prediksi negatif.",
         )
 
     with st.container(border=True, key="ss_card_eval_model"):
@@ -2444,18 +2444,18 @@ def tab_evaluasi(
 
         if sel_seg.startswith("val ("):
             teks_temuan_eval = (
-                f"Pada masa awal setelah penutupan gerbang kampus (<strong>{escape(seg_lbl_short)}</strong>), fitur kalender memangkas selisih rata-rata prediksi pemakaian ayam (MAE) Random Forest "
-                f"dari <strong>{angka_id(float(rf_nokal_row['mae']), 2)}</strong> menjadi <strong>{angka_id(float(rf_kal_row['mae']), 2)} potong/hari</strong>. "
-                f"Pada masa penyesuaian ini, rata-rata pemakaian ayam 4 minggu terakhir (<strong>{angka_id(float(bl28_row['mae']), 2)} potong/hari</strong>) masih sedikit lebih dekat "
+                f"Pada masa awal setelah penutupan gerbang kampus ({escape(seg_lbl_short)}), fitur kalender memangkas selisih rata-rata prediksi pemakaian ayam (MAE) Random Forest "
+                f"dari {angka_id(float(rf_nokal_row['mae']), 2)} menjadi {angka_id(float(rf_kal_row['mae']), 2)} potong/hari. "
+                f"Pada masa penyesuaian ini, rata-rata pemakaian ayam 4 minggu terakhir ({angka_id(float(bl28_row['mae']), 2)} potong/hari) masih sedikit lebih dekat "
                 "karena cepat mengikuti jadwal tutup sementara outlet di hari Sabtu."
             )
         else:
             ek_info = f" (~{angka_id(float(rf_kal_row['setara_ekor']), 1)} ekor)" if sel_potongan == LABEL_TOTAL else ""
             teks_temuan_eval = (
-                f"Pada periode <strong>{escape(seg_lbl_short)}</strong>, model dengan <strong>fitur kalender akademik UNY dan penanda penutupan gerbang</strong> "
-                f"menghasilkan selisih prediksi pemakaian ayam paling kecil dengan MAE <strong>{angka_id(float(rf_kal_row['mae']), 2)} potong/hari</strong>{ek_info}. "
-                f"Hasil prediksi ini lebih akurat dibanding rata-rata pemakaian ayam 4 minggu terakhir (<strong>{angka_id(float(bl28_row['mae']), 2)} potong/hari</strong>) maupun Random Forest tanpa fitur kalender "
-                f"(<strong>{angka_id(float(rf_nokal_row['mae']), 2)} potong/hari</strong>)."
+                f"Pada periode {escape(seg_lbl_short)}, model dengan fitur kalender akademik UNY dan penanda penutupan gerbang "
+                f"menghasilkan selisih prediksi pemakaian ayam paling kecil dengan MAE {angka_id(float(rf_kal_row['mae']), 2)} potong/hari{ek_info}. "
+                f"Hasil prediksi ini lebih akurat dibanding rata-rata pemakaian ayam 4 minggu terakhir ({angka_id(float(bl28_row['mae']), 2)} potong/hari) maupun Random Forest tanpa fitur kalender "
+                f"({angka_id(float(rf_nokal_row['mae']), 2)} potong/hari)."
             )
         render_temuan_box("Temuan analisis", teks_temuan_eval)
 

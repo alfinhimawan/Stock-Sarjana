@@ -212,3 +212,67 @@ def test_scan_receipt_fallback_from_gemini_429_to_groq():
         )
     assert resp.status_code == 200
     assert resp.json()["model_name"] == "groq"
+
+
+def test_scan_receipt_expands_ayam_potong_9_into_official_cuts():
+    fake_json = json.dumps(
+        {
+            "is_valid_receipt": True,
+            "reason": None,
+            "supplier_name": "PT. Saliman Riyanto Raharjo",
+            "receipt_date": "2026-12-03",
+            "items": [
+                {
+                    "name": "AYAM POTONG 9 SARJANA BEKU",
+                    "quantity": 20,
+                    "unit_price": 34850,
+                    "total_price": 697000,
+                    "is_chicken": True,
+                }
+            ],
+        }
+    )
+    with patch(
+        "app.services.receipt_scanner.MultiProviderReceiptScanner._call_gemini",
+        new=AsyncMock(return_value=fake_json),
+    ):
+        resp = client.post(
+            "/scan-receipt",
+            files={"image": ("faktur.jpg", _make_test_image_bytes(), "image/jpeg")},
+            headers=AUTH_HEADERS,
+        )
+    assert resp.status_code == 200
+    items = resp.json()["items"]
+    assert [(i["name"], i["quantity"]) for i in items] == [
+        ("Dada Tulang", 40.0),
+        ("Paha Atas", 40.0),
+        ("Paha Bawah", 40.0),
+        ("Sayap", 40.0),
+        ("Menthok", 20.0),
+    ]
+    assert all(i["is_chicken"] is True for i in items)
+    assert round(sum(i["total_price"] for i in items), 2) == 697000.0
+
+
+def test_call_gemini_routes_aq_key_to_vertex_ai():
+    import asyncio
+    from unittest.mock import MagicMock
+    from app.services.receipt_scanner import MultiProviderReceiptScanner
+
+    scanner = MultiProviderReceiptScanner(_override_settings())
+    captured_urls: list[str] = []
+
+    async def fake_post(url, json=None, **kwargs):
+        captured_urls.append(url)
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
+        resp.raise_for_status = MagicMock()
+        return resp
+
+    with patch("httpx.AsyncClient.post", side_effect=fake_post):
+        asyncio.run(scanner._call_gemini("AAAA", "image/jpeg", "AQ.testkey"))
+        asyncio.run(scanner._call_gemini("AAAA", "image/jpeg", "AIzatestkey"))
+
+    assert captured_urls[0].startswith("https://aiplatform.googleapis.com/v1/publishers/google/models/")
+    assert captured_urls[1].startswith("https://generativelanguage.googleapis.com/v1beta/models/")

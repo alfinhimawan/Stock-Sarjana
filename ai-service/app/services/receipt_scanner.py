@@ -6,6 +6,7 @@ import base64
 from datetime import date
 import io
 import json
+import logging
 import re
 from typing import Any
 import httpx
@@ -14,8 +15,18 @@ from PIL import Image, UnidentifiedImageError
 from app.config import Settings
 from app.schemas import ReceiptItem, ScanReceiptResponse
 
+logger = logging.getLogger(__name__)
+
 ALLOWED_MIME_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_FILE_BYTES = 5 * 1024 * 1024  # 5 MB per .antigravityrules
+
+POTONG_9_SPEC: tuple[tuple[str, int], ...] = (
+    ("Dada Tulang", 2),
+    ("Paha Atas", 2),
+    ("Paha Bawah", 2),
+    ("Sayap", 2),
+    ("Menthok", 1),
+)
 
 RECEIPT_SYSTEM_PROMPT = """Kamu adalah sistem ekstraksi nota pembelian bahan baku untuk UMKM Ayam Geprek Sarjana (AGS).
 Tugasmu membaca gambar nota belanja dan mengembalikan JSON VALID saja (tanpa markdown code fence, tanpa penjelasan tambahan).
@@ -24,14 +35,23 @@ Aturan ekstraksi:
 1. Jika gambar buram parah, terpotong tidak terbaca, atau BUKAN nota/struk belanja (misal foto selfie, pemandangan, layar kosong), kembalikan:
    {"is_valid_receipt": false, "reason": "alasan singkat", "supplier_name": null, "receipt_date": null, "items": []}
 2. Jika nota terbaca:
-   - supplier_name: nama toko/pemasok jika ada, else null
-   - receipt_date: format YYYY-MM-DD jika terbaca, else null
+   - supplier_name: nama toko/pemasok jika ada (termasuk jika tertulis di catatan kaki seperti "Semua Bank a.n PT. Saliman Riyanto Raharjo" -> "PT. Saliman Riyanto Raharjo"), else null
+   - receipt_date: format YYYY-MM-DD jika terbaca (konversi dari DD/MM/YYYY seperti 03/12/2026 -> 2026-12-03), else null
    - items: daftar barang dengan field:
      * name (string): nama item; jika satuan tertulis dalam ekor atau pack, sertakan di nama misal "Ayam Karkas (ekor)" atau "Dada Lembut (pack)" agar koordinator mudah memverifikasi sebelum menyimpan
      * quantity (number > 0): jumlah satuan (ambil angkanya saja)
      * unit_price (number >= 0): harga satuan dalam Rupiah (jika tidak tertulis, hitung total_price / quantity; jika harga tidak ada sama sekali, isi 0)
      * total_price (number >= 0): total harga baris dalam Rupiah (jika tidak tertulis, hitung quantity * unit_price; jika harga tidak ada sama sekali, isi 0)
      * is_chicken (boolean): true jika item adalah ayam/potongan ayam (dada, paha, sayap, menthok, karkas, fillet, ayam potong), false untuk non-ayam (tahu, tempe, minyak, beras, cabai, plastik, dll).
+3. Aturan khusus Faktur Ayam Potong 9 (misal "AYAM POTONG 9 SARJANA BEKU" dari PT. Saliman Riyanto Raharjo):
+   - Jika pada tabel terdapat kolom "Packaging" dalam satuan "Ekor" (misal "20 Ekor") dan kolom "Qty" dalam "KG" (misal "20.50 KG"), gunakan jumlah **Ekor (N)** dari kolom Packaging, BUKAN berat KG.
+   - Pecah N ekor Ayam Potong 9 menjadi 5 potongan resmi AGS (1 ekor = 9 potong):
+     * "Dada Tulang": 2 * N potong
+     * "Paha Atas": 2 * N potong
+     * "Paha Bawah": 2 * N potong
+     * "Sayap": 2 * N potong
+     * "Menthok": 1 * N potong
+   - Hitung unit_price = round(SubTotal / (9 * N), 2) dan total_price = round(quantity * unit_price, 2) untuk tiap baris (semua is_chicken: true).
 
 Contoh Few-Shot 1 (Nota Supplier Campuran Ayam & Non-Ayam):
 Output:
@@ -47,7 +67,23 @@ Output:
   ]
 }
 
-Contoh Few-Shot 2 (Foto Buram / Bukan Nota):
+Contoh Few-Shot 2 (Faktur Penjualan PT. Saliman Riyanto Raharjo - Ayam Potong 9, 20 Ekor, Sub Total 697000, Tanggal 03/12/2026):
+Output:
+{
+  "is_valid_receipt": true,
+  "reason": null,
+  "supplier_name": "PT. Saliman Riyanto Raharjo",
+  "receipt_date": "2026-12-03",
+  "items": [
+    {"name": "Dada Tulang", "quantity": 40, "unit_price": 3872.22, "total_price": 154888.89, "is_chicken": true},
+    {"name": "Paha Atas", "quantity": 40, "unit_price": 3872.22, "total_price": 154888.89, "is_chicken": true},
+    {"name": "Paha Bawah", "quantity": 40, "unit_price": 3872.22, "total_price": 154888.89, "is_chicken": true},
+    {"name": "Sayap", "quantity": 40, "unit_price": 3872.22, "total_price": 154888.89, "is_chicken": true},
+    {"name": "Menthok", "quantity": 20, "unit_price": 3872.22, "total_price": 77444.44, "is_chicken": true}
+  ]
+}
+
+Contoh Few-Shot 3 (Foto Buram / Bukan Nota):
 Output:
 {
   "is_valid_receipt": false,
@@ -134,6 +170,42 @@ def _extract_json_object(text: str) -> dict[str, Any]:
     return data
 
 
+def _expand_potong_9_items(items: list[ReceiptItem]) -> list[ReceiptItem]:
+    """Expand 'Ayam Potong 9' (N ekor) into the 5 official AGS cuts (1 ekor = 9 potong)."""
+    expanded: list[ReceiptItem] = []
+    for item in items:
+        if (
+            item.is_chicken
+            and re.search(r"potong\s*9", item.name, flags=re.IGNORECASE)
+            and 0 < item.quantity <= 200
+        ):
+            ekor = item.quantity
+            total_pieces = 9.0 * ekor
+            piece_price = round(item.total_price / total_pieces, 2) if item.total_price > 0 else 0.0
+            running_total = 0.0
+            for idx, (cut_name, mult) in enumerate(POTONG_9_SPEC):
+                cut_qty = round(ekor * mult, 2)
+                if item.total_price <= 0:
+                    cut_total = 0.0
+                elif idx == len(POTONG_9_SPEC) - 1:
+                    cut_total = round(max(0.0, item.total_price - running_total), 2)
+                else:
+                    cut_total = round(item.total_price * (mult / 9.0), 2)
+                    running_total += cut_total
+                expanded.append(
+                    ReceiptItem(
+                        name=cut_name,
+                        quantity=cut_qty,
+                        unit_price=piece_price,
+                        total_price=cut_total,
+                        is_chicken=True,
+                    )
+                )
+        else:
+            expanded.append(item)
+    return expanded
+
+
 def _normalize_response(payload: dict[str, Any], model_name: str) -> ScanReceiptResponse:
     """Validate extracted JSON and convert into ScanReceiptResponse."""
     if not payload.get("is_valid_receipt", False):
@@ -182,6 +254,8 @@ def _normalize_response(payload: dict[str, Any], model_name: str) -> ScanReceipt
             "Item pada nota tidak terbaca dengan valid. Silakan isi manual.",
         )
 
+    parsed_items = _expand_potong_9_items(parsed_items)
+
     parsed_date: date | None = None
     raw_date = payload.get("receipt_date")
     if isinstance(raw_date, str) and raw_date.strip():
@@ -221,7 +295,7 @@ class MultiProviderReceiptScanner:
     async def _call_groq(self, image_b64: str, mime: str, api_key: str) -> str:
         url = "https://api.groq.com/openai/v1/chat/completions"
         headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-        body = {
+        body: dict[str, Any] = {
             "model": self.settings.groq_vision_model,
             "temperature": 0.1,
             "response_format": {"type": "json_object"},
@@ -238,6 +312,9 @@ class MultiProviderReceiptScanner:
         }
         async with httpx.AsyncClient(timeout=self.settings.vision_timeout_seconds) as client:
             resp = await client.post(url, headers=headers, json=body)
+            if resp.status_code == 400:
+                body.pop("response_format", None)
+                resp = await client.post(url, headers=headers, json=body)
         if resp.status_code == 429:
             raise ReceiptError(429, "AI_QUOTA_EXCEEDED", "Kuota Groq terlampaui.")
         if resp.status_code >= 500:
@@ -246,17 +323,24 @@ class MultiProviderReceiptScanner:
         return resp.json()["choices"][0]["message"]["content"]
 
     async def _call_gemini(self, image_b64: str, mime: str, api_key: str) -> str:
-        url = (
-            f"https://generativelanguage.googleapis.com/v1beta/models/"
-            f"{self.settings.gemini_model}:generateContent?key={api_key}"
-        )
+        if api_key.startswith("AQ."):
+            url = (
+                f"https://aiplatform.googleapis.com/v1/publishers/google/models/"
+                f"{self.settings.gemini_model}:generateContent?key={api_key}"
+            )
+        else:
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{self.settings.gemini_model}:generateContent?key={api_key}"
+            )
         body = {
             "contents": [
                 {
+                    "role": "user",
                     "parts": [
                         {"text": RECEIPT_SYSTEM_PROMPT + "\n\nEkstrak nota belanja ini ke format JSON."},
                         {"inline_data": {"mime_type": mime, "data": image_b64}},
-                    ]
+                    ],
                 }
             ],
             "generationConfig": {
@@ -351,11 +435,30 @@ class MultiProviderReceiptScanner:
                     last_error = exc
                     continue
                 except httpx.TimeoutException:
+                    logger.warning("[receipt_scanner] provider=%s timeout", provider)
                     last_error = ReceiptError(
                         504, "AI_SERVICE_TIMEOUT", "Permintaan ke layanan Vision timeout."
                     )
                     continue
-                except httpx.HTTPError:
+                except httpx.HTTPStatusError as exc:
+                    logger.warning(
+                        "[receipt_scanner] provider=%s status=%s body=%s",
+                        provider,
+                        exc.response.status_code,
+                        exc.response.text[:300],
+                    )
+                    last_error = ReceiptError(
+                        503,
+                        "AI_SERVICE_UNAVAILABLE",
+                        f"Gagal terhubung ke layanan Vision ({provider} HTTP {exc.response.status_code}).",
+                    )
+                    continue
+                except httpx.HTTPError as exc:
+                    logger.warning(
+                        "[receipt_scanner] provider=%s http_error=%s",
+                        provider,
+                        type(exc).__name__,
+                    )
                     last_error = ReceiptError(
                         503, "AI_SERVICE_UNAVAILABLE", "Gagal terhubung ke layanan Vision."
                     )

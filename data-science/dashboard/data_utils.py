@@ -312,10 +312,10 @@ def sidebar_filter_dan_unggah(
                         )
                         info_parts = []
                         if n_added > 0:
-                            info_parts.append(f"{n_added} tanggal baru ditambahkan")
+                            info_parts.append(f"{n_added} tanggal baru ditambahkan.")
                         if n_updated > 0:
-                            info_parts.append(f"{n_updated} tanggal diperbarui")
-                        st.success(" · ".join(info_parts) + ".")
+                            info_parts.append(f"{n_updated} tanggal diperbarui.")
+                        st.success("  \n".join(info_parts))
 
     min_d, max_d = df_daily["dt"].min().date(), df_daily["dt"].max().date()
     tahun_opts = sorted(df_daily["tahun"].astype(int).unique().tolist())
@@ -403,10 +403,6 @@ def sidebar_filter_dan_unggah(
                   <div style="font-size:13px; font-weight:600; color:#1D1D1F; line-height:17px;">Koordinator AGS</div>
                   <div style="font-size:11px; color:#6E6E73; line-height:15px;">Kopma UNY</div>
                 </div>
-              </div>
-              <div class="ss-account-meta">
-                1 ekor karkas = 9 potong · Dada Lembut = 20 potong/batch<br/>
-                Order ayam H+1 · Kiriman pemasok tiba 10.00–12.00 WIB
               </div>
             </div>
             """

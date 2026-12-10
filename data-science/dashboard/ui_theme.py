@@ -565,11 +565,18 @@ def inject_figma_styles() -> None:
             font-size: 12px;
             font-weight: 500;
             color: #6E6E73;
+            line-height: 17.5px;
+            text-align: right;
+          }
+          @media (max-width: 640px) {
+            .ss-card-meta {
+              text-align: left;
+            }
           }
           .ss-card-desc {
             font-size: 12px;
             color: #6E6E73;
-            line-height: 18px;
+            line-height: 18.5px;
             margin: 0 0 8px 0;
           }
           .ss-insight-box {
@@ -604,7 +611,7 @@ def inject_figma_styles() -> None:
             font-size: 12px;
             font-weight: 400;
             color: #52525B;
-            line-height: 18.5px;
+            line-height: 19.5px;
             margin: 0;
           }
           .ss-insight-text strong {
@@ -1001,6 +1008,7 @@ def render_kpi_row(items: list[tuple[str, str, str]]) -> None:
         bg, fg = badge_tones[idx % len(badge_tones)]
         icon_html = svg_img(badge_paths[idx % len(badge_paths)], fg, 17)
         val_html = _format_kpi_value_html(value)
+        foot_html = "<br/>".join(escape(ln.strip()) for ln in foot.splitlines() if ln.strip())
         cards_html.append(
             f'<div class="ss-kpi-card">'
             f'<div class="ss-kpi-top">'
@@ -1008,15 +1016,17 @@ def render_kpi_row(items: list[tuple[str, str, str]]) -> None:
             f'<span class="ss-kpi-badge" style="background:{bg};" aria-hidden="true">{icon_html}</span>'
             f"</div>"
             f'<p class="ss-kpi-value">{val_html}</p>'
-            f'<p class="ss-kpi-foot">{escape(foot)}</p>'
+            f'<p class="ss-kpi-foot">{foot_html}</p>'
             f"</div>"
         )
     st.html(f'<div class="ss-kpi-grid">{"".join(cards_html)}</div>')
 
 
 def render_card_header(title: str, desc: str = "", right_meta: str = "") -> None:
-    meta_html = f'<span class="ss-card-meta">{escape(right_meta)}</span>' if right_meta else ""
-    desc_html = f'<p class="ss-card-desc">{escape(desc)}</p>' if desc else ""
+    meta_lines = "<br/>".join(escape(ln.strip()) for ln in right_meta.splitlines() if ln.strip())
+    desc_lines = "<br/>".join(escape(ln.strip()) for ln in desc.splitlines() if ln.strip())
+    meta_html = f'<span class="ss-card-meta">{meta_lines}</span>' if meta_lines else ""
+    desc_html = f'<p class="ss-card-desc">{desc_lines}</p>' if desc_lines else ""
     st.html(
         f'<div class="ss-card-head"><h3 class="ss-card-title">{escape(title)}</h3>{meta_html}</div>{desc_html}'
     )
@@ -1024,7 +1034,8 @@ def render_card_header(title: str, desc: str = "", right_meta: str = "") -> None
 
 def render_scope_note(isi_html: str) -> None:
     """Catatan cakupan data yang muncul otomatis bila filter tanggal berada di luar bulan audit fisik Nov 2026."""
-    st.html(f'<div class="ss-scope-note">{isi_html}</div>')
+    baris_html = "<br/>".join(ln.strip() for ln in isi_html.splitlines() if ln.strip())
+    st.html(f'<div class="ss-scope-note">{baris_html}</div>')
 
 
 def render_temuan_box(judul: str, isi_html: str) -> None:
@@ -1035,12 +1046,13 @@ def render_temuan_box(judul: str, isi_html: str) -> None:
         "#B45309",
         16,
     )
+    baris_html = "<br/>".join(ln.strip() for ln in isi_html.splitlines() if ln.strip())
     st.html(
         f'<div class="ss-insight-box">'
         f'<span class="ss-insight-icon" aria-hidden="true">{bulb_html}</span>'
         f'<div style="min-width:0;">'
         f'<p class="ss-insight-title">{escape(judul)}</p>'
-        f'<p class="ss-insight-text">{isi_html}</p>'
+        f'<p class="ss-insight-text">{baris_html}</p>'
         f"</div>"
         f"</div>"
     )

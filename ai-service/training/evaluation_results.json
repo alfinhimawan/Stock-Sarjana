@@ -1,0 +1,840 @@
+{
+  "dataset": {
+    "csv_path": "data-science/data/processed/pemakaian_ayam_harian.csv",
+    "total_rows": 1065,
+    "train_val_rows": 1003,
+    "test_rows": 62,
+    "nov2026_rows": 30,
+    "n_features": 21,
+    "feature_names": [
+      "hari_ke",
+      "bulan",
+      "dow_sin",
+      "dow_cos",
+      "month_sin",
+      "month_cos",
+      "lag_1",
+      "lag_2",
+      "lag_3",
+      "lag_7",
+      "lag_14",
+      "lag_28",
+      "rolling_mean_7",
+      "rolling_std_7",
+      "rolling_mean_14",
+      "rolling_mean_30",
+      "is_akhir_pekan",
+      "is_ramadhan_lebaran",
+      "is_pkkmb_awal_gasal",
+      "is_libur_semester",
+      "is_setelah_penutupan_gerbang"
+    ]
+  },
+  "selected_production_model": "hist_gradient_boosting_tuned",
+  "model_version": "1.1.0",
+  "best_params": {
+    "random_forest_tuned": {
+      "n_estimators": 200,
+      "min_samples_leaf": 5,
+      "max_features": 0.7,
+      "max_depth": 8
+    },
+    "hist_gradient_boosting_tuned": {
+      "min_samples_leaf": 15,
+      "max_iter": 150,
+      "max_depth": 3,
+      "learning_rate": 0.05,
+      "l2_regularization": 0.0
+    },
+    "lstm_deep_learning": {
+      "framework": "tensorflow-2.22.0",
+      "lookback": 14,
+      "epochs_ran": 33,
+      "best_val_mae": 101.061
+    }
+  },
+  "test_metrics": {
+    "baseline_dow_recent28": {
+      "mae": 29.315,
+      "rmse": 44.653,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "fallback_7_hari_buka": {
+      "mae": 49.915,
+      "rmse": 82.098,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "random_forest_default": {
+      "mae": 26.683,
+      "rmse": 42.4,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "random_forest_tuned": {
+      "mae": 27.956,
+      "rmse": 43.061,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "hist_gradient_boosting_default": {
+      "mae": 27.626,
+      "rmse": 44.88,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "hist_gradient_boosting_tuned": {
+      "mae": 24.956,
+      "rmse": 39.157,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "mlp_neural_net": {
+      "mae": 31.067,
+      "rmse": 44.899,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "lstm_deep_learning": {
+      "mae": 93.113,
+      "rmse": 127.882,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    }
+  },
+  "nov2026_metrics": {
+    "baseline_dow_recent28": {
+      "mae": 20.925,
+      "rmse": 28.838,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "fallback_7_hari_buka": {
+      "mae": 36.71,
+      "rmse": 52.351,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "random_forest_default": {
+      "mae": 16.676,
+      "rmse": 23.2,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "random_forest_tuned": {
+      "mae": 19.416,
+      "rmse": 27.243,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "hist_gradient_boosting_default": {
+      "mae": 20.126,
+      "rmse": 29.8,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "hist_gradient_boosting_tuned": {
+      "mae": 17.751,
+      "rmse": 27.42,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "mlp_neural_net": {
+      "mae": 24.857,
+      "rmse": 33.386,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    },
+    "lstm_deep_learning": {
+      "mae": 131.849,
+      "rmse": 164.182,
+      "min_pred": 0.0,
+      "sunday_max_pred": 0.0
+    }
+  },
+  "test_daily_predictions": [
+    {
+      "tanggal": "2026-10-01",
+      "hari_ke": 3,
+      "actual": 311.0,
+      "baseline_dow_recent28": 342.5,
+      "fallback_7_hari_buka": 318.86,
+      "random_forest_default": 316.61,
+      "random_forest_tuned": 316.22,
+      "best_model": 322.89,
+      "lstm_deep_learning": 308.93
+    },
+    {
+      "tanggal": "2026-10-02",
+      "hari_ke": 4,
+      "actual": 253.0,
+      "baseline_dow_recent28": 257.0,
+      "fallback_7_hari_buka": 309.57,
+      "random_forest_default": 306.1,
+      "random_forest_tuned": 302.83,
+      "best_model": 277.15,
+      "lstm_deep_learning": 279.03
+    },
+    {
+      "tanggal": "2026-10-03",
+      "hari_ke": 5,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 302.29,
+      "random_forest_default": 48.36,
+      "random_forest_tuned": 68.5,
+      "best_model": 48.87,
+      "lstm_deep_learning": 46.36
+    },
+    {
+      "tanggal": "2026-10-04",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-10-05",
+      "hari_ke": 0,
+      "actual": 458.0,
+      "baseline_dow_recent28": 379.75,
+      "fallback_7_hari_buka": 302.29,
+      "random_forest_default": 321.88,
+      "random_forest_tuned": 329.38,
+      "best_model": 354.84,
+      "lstm_deep_learning": 272.13
+    },
+    {
+      "tanggal": "2026-10-06",
+      "hari_ke": 1,
+      "actual": 341.0,
+      "baseline_dow_recent28": 351.75,
+      "fallback_7_hari_buka": 316.86,
+      "random_forest_default": 350.43,
+      "random_forest_tuned": 351.2,
+      "best_model": 355.61,
+      "lstm_deep_learning": 284.14
+    },
+    {
+      "tanggal": "2026-10-07",
+      "hari_ke": 2,
+      "actual": 361.0,
+      "baseline_dow_recent28": 350.5,
+      "fallback_7_hari_buka": 332.86,
+      "random_forest_default": 328.64,
+      "random_forest_tuned": 330.02,
+      "best_model": 340.9,
+      "lstm_deep_learning": 288.78
+    },
+    {
+      "tanggal": "2026-10-08",
+      "hari_ke": 3,
+      "actual": 369.0,
+      "baseline_dow_recent28": 330.25,
+      "fallback_7_hari_buka": 335.57,
+      "random_forest_default": 300.86,
+      "random_forest_tuned": 316.24,
+      "best_model": 327.77,
+      "lstm_deep_learning": 304.46
+    },
+    {
+      "tanggal": "2026-10-09",
+      "hari_ke": 4,
+      "actual": 185.0,
+      "baseline_dow_recent28": 237.5,
+      "fallback_7_hari_buka": 343.71,
+      "random_forest_default": 334.54,
+      "random_forest_tuned": 336.11,
+      "best_model": 310.46,
+      "lstm_deep_learning": 298.75
+    },
+    {
+      "tanggal": "2026-10-10",
+      "hari_ke": 5,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 325.43,
+      "random_forest_default": 29.8,
+      "random_forest_tuned": 53.75,
+      "best_model": 42.42,
+      "lstm_deep_learning": 53.99
+    },
+    {
+      "tanggal": "2026-10-11",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-10-12",
+      "hari_ke": 0,
+      "actual": 305.0,
+      "baseline_dow_recent28": 402.5,
+      "fallback_7_hari_buka": 325.43,
+      "random_forest_default": 335.05,
+      "random_forest_tuned": 325.07,
+      "best_model": 330.09,
+      "lstm_deep_learning": 272.89
+    },
+    {
+      "tanggal": "2026-10-13",
+      "hari_ke": 1,
+      "actual": 332.0,
+      "baseline_dow_recent28": 355.0,
+      "fallback_7_hari_buka": 324.57,
+      "random_forest_default": 320.6,
+      "random_forest_tuned": 319.39,
+      "best_model": 317.34,
+      "lstm_deep_learning": 250.54
+    },
+    {
+      "tanggal": "2026-10-14",
+      "hari_ke": 2,
+      "actual": 350.0,
+      "baseline_dow_recent28": 343.75,
+      "fallback_7_hari_buka": 335.86,
+      "random_forest_default": 326.58,
+      "random_forest_tuned": 322.58,
+      "best_model": 331.19,
+      "lstm_deep_learning": 264.17
+    },
+    {
+      "tanggal": "2026-10-15",
+      "hari_ke": 3,
+      "actual": 318.0,
+      "baseline_dow_recent28": 341.75,
+      "fallback_7_hari_buka": 320.43,
+      "random_forest_default": 328.81,
+      "random_forest_tuned": 322.37,
+      "best_model": 327.58,
+      "lstm_deep_learning": 279.49
+    },
+    {
+      "tanggal": "2026-10-16",
+      "hari_ke": 4,
+      "actual": 258.0,
+      "baseline_dow_recent28": 211.75,
+      "fallback_7_hari_buka": 317.14,
+      "random_forest_default": 304.71,
+      "random_forest_tuned": 298.24,
+      "best_model": 261.32,
+      "lstm_deep_learning": 251.03
+    },
+    {
+      "tanggal": "2026-10-17",
+      "hari_ke": 5,
+      "actual": 163.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 302.43,
+      "random_forest_default": 47.71,
+      "random_forest_tuned": 66.9,
+      "best_model": 48.87,
+      "lstm_deep_learning": 44.2
+    },
+    {
+      "tanggal": "2026-10-18",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-10-19",
+      "hari_ke": 0,
+      "actual": 334.0,
+      "baseline_dow_recent28": 376.0,
+      "fallback_7_hari_buka": 273.0,
+      "random_forest_default": 317.45,
+      "random_forest_tuned": 319.11,
+      "best_model": 327.27,
+      "lstm_deep_learning": 274.92
+    },
+    {
+      "tanggal": "2026-10-20",
+      "hari_ke": 1,
+      "actual": 257.0,
+      "baseline_dow_recent28": 340.25,
+      "fallback_7_hari_buka": 294.29,
+      "random_forest_default": 311.1,
+      "random_forest_tuned": 313.68,
+      "best_model": 322.45,
+      "lstm_deep_learning": 274.96
+    },
+    {
+      "tanggal": "2026-10-21",
+      "hari_ke": 2,
+      "actual": 400.0,
+      "baseline_dow_recent28": 332.0,
+      "fallback_7_hari_buka": 287.43,
+      "random_forest_default": 307.27,
+      "random_forest_tuned": 300.94,
+      "best_model": 302.26,
+      "lstm_deep_learning": 269.23
+    },
+    {
+      "tanggal": "2026-10-22",
+      "hari_ke": 3,
+      "actual": 333.0,
+      "baseline_dow_recent28": 338.5,
+      "fallback_7_hari_buka": 297.14,
+      "random_forest_default": 335.98,
+      "random_forest_tuned": 331.83,
+      "best_model": 339.21,
+      "lstm_deep_learning": 289.36
+    },
+    {
+      "tanggal": "2026-10-23",
+      "hari_ke": 4,
+      "actual": 259.0,
+      "baseline_dow_recent28": 231.25,
+      "fallback_7_hari_buka": 294.71,
+      "random_forest_default": 279.59,
+      "random_forest_tuned": 289.39,
+      "best_model": 301.88,
+      "lstm_deep_learning": 262.34
+    },
+    {
+      "tanggal": "2026-10-24",
+      "hari_ke": 5,
+      "actual": 202.0,
+      "baseline_dow_recent28": 40.75,
+      "fallback_7_hari_buka": 286.29,
+      "random_forest_default": 137.62,
+      "random_forest_tuned": 152.73,
+      "best_model": 149.72,
+      "lstm_deep_learning": 70.71
+    },
+    {
+      "tanggal": "2026-10-25",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-10-26",
+      "hari_ke": 0,
+      "actual": 319.0,
+      "baseline_dow_recent28": 359.75,
+      "fallback_7_hari_buka": 278.29,
+      "random_forest_default": 313.19,
+      "random_forest_tuned": 312.71,
+      "best_model": 324.12,
+      "lstm_deep_learning": 255.06
+    },
+    {
+      "tanggal": "2026-10-27",
+      "hari_ke": 1,
+      "actual": 295.0,
+      "baseline_dow_recent28": 310.5,
+      "fallback_7_hari_buka": 300.57,
+      "random_forest_default": 306.68,
+      "random_forest_tuned": 307.57,
+      "best_model": 316.84,
+      "lstm_deep_learning": 252.13
+    },
+    {
+      "tanggal": "2026-10-28",
+      "hari_ke": 2,
+      "actual": 321.0,
+      "baseline_dow_recent28": 356.0,
+      "fallback_7_hari_buka": 295.0,
+      "random_forest_default": 317.57,
+      "random_forest_tuned": 314.37,
+      "best_model": 315.12,
+      "lstm_deep_learning": 266.96
+    },
+    {
+      "tanggal": "2026-10-29",
+      "hari_ke": 3,
+      "actual": 293.0,
+      "baseline_dow_recent28": 332.75,
+      "fallback_7_hari_buka": 304.14,
+      "random_forest_default": 302.33,
+      "random_forest_tuned": 302.85,
+      "best_model": 310.21,
+      "lstm_deep_learning": 271.2
+    },
+    {
+      "tanggal": "2026-10-30",
+      "hari_ke": 4,
+      "actual": 260.0,
+      "baseline_dow_recent28": 238.75,
+      "fallback_7_hari_buka": 288.86,
+      "random_forest_default": 265.53,
+      "random_forest_tuned": 268.71,
+      "best_model": 263.12,
+      "lstm_deep_learning": 256.7
+    },
+    {
+      "tanggal": "2026-10-31",
+      "hari_ke": 5,
+      "actual": 109.0,
+      "baseline_dow_recent28": 91.25,
+      "fallback_7_hari_buka": 278.43,
+      "random_forest_default": 202.29,
+      "random_forest_tuned": 209.86,
+      "best_model": 181.32,
+      "lstm_deep_learning": 91.86
+    },
+    {
+      "tanggal": "2026-11-01",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-02",
+      "hari_ke": 0,
+      "actual": 316.0,
+      "baseline_dow_recent28": 354.0,
+      "fallback_7_hari_buka": 257.0,
+      "random_forest_default": 288.52,
+      "random_forest_tuned": 293.17,
+      "best_model": 311.84,
+      "lstm_deep_learning": 239.77
+    },
+    {
+      "tanggal": "2026-11-03",
+      "hari_ke": 1,
+      "actual": 308.0,
+      "baseline_dow_recent28": 306.25,
+      "fallback_7_hari_buka": 273.29,
+      "random_forest_default": 290.2,
+      "random_forest_tuned": 295.25,
+      "best_model": 297.93,
+      "lstm_deep_learning": 213.89
+    },
+    {
+      "tanggal": "2026-11-04",
+      "hari_ke": 2,
+      "actual": 311.0,
+      "baseline_dow_recent28": 358.0,
+      "fallback_7_hari_buka": 271.71,
+      "random_forest_default": 302.21,
+      "random_forest_tuned": 301.58,
+      "best_model": 294.08,
+      "lstm_deep_learning": 227.02
+    },
+    {
+      "tanggal": "2026-11-05",
+      "hari_ke": 3,
+      "actual": 281.0,
+      "baseline_dow_recent28": 328.25,
+      "fallback_7_hari_buka": 274.0,
+      "random_forest_default": 293.38,
+      "random_forest_tuned": 295.17,
+      "best_model": 291.58,
+      "lstm_deep_learning": 229.09
+    },
+    {
+      "tanggal": "2026-11-06",
+      "hari_ke": 4,
+      "actual": 227.0,
+      "baseline_dow_recent28": 240.5,
+      "fallback_7_hari_buka": 268.29,
+      "random_forest_default": 240.24,
+      "random_forest_tuned": 245.28,
+      "best_model": 247.76,
+      "lstm_deep_learning": 213.41
+    },
+    {
+      "tanggal": "2026-11-07",
+      "hari_ke": 5,
+      "actual": 121.0,
+      "baseline_dow_recent28": 118.5,
+      "fallback_7_hari_buka": 258.86,
+      "random_forest_default": 105.48,
+      "random_forest_tuned": 131.93,
+      "best_model": 103.52,
+      "lstm_deep_learning": 64.08
+    },
+    {
+      "tanggal": "2026-11-08",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-09",
+      "hari_ke": 0,
+      "actual": 319.0,
+      "baseline_dow_recent28": 318.5,
+      "fallback_7_hari_buka": 239.0,
+      "random_forest_default": 280.12,
+      "random_forest_tuned": 277.24,
+      "best_model": 287.84,
+      "lstm_deep_learning": 178.78
+    },
+    {
+      "tanggal": "2026-11-10",
+      "hari_ke": 1,
+      "actual": 305.0,
+      "baseline_dow_recent28": 298.0,
+      "fallback_7_hari_buka": 269.0,
+      "random_forest_default": 294.59,
+      "random_forest_tuned": 292.88,
+      "best_model": 298.7,
+      "lstm_deep_learning": 168.99
+    },
+    {
+      "tanggal": "2026-11-11",
+      "hari_ke": 2,
+      "actual": 261.0,
+      "baseline_dow_recent28": 345.5,
+      "fallback_7_hari_buka": 267.43,
+      "random_forest_default": 291.44,
+      "random_forest_tuned": 290.61,
+      "best_model": 283.32,
+      "lstm_deep_learning": 96.34
+    },
+    {
+      "tanggal": "2026-11-12",
+      "hari_ke": 3,
+      "actual": 293.0,
+      "baseline_dow_recent28": 306.25,
+      "fallback_7_hari_buka": 260.71,
+      "random_forest_default": 265.36,
+      "random_forest_tuned": 263.42,
+      "best_model": 251.99,
+      "lstm_deep_learning": 93.23
+    },
+    {
+      "tanggal": "2026-11-13",
+      "hari_ke": 4,
+      "actual": 240.0,
+      "baseline_dow_recent28": 251.0,
+      "fallback_7_hari_buka": 258.14,
+      "random_forest_default": 243.75,
+      "random_forest_tuned": 247.81,
+      "best_model": 231.49,
+      "lstm_deep_learning": 160.01
+    },
+    {
+      "tanggal": "2026-11-14",
+      "hari_ke": 5,
+      "actual": 153.0,
+      "baseline_dow_recent28": 148.75,
+      "fallback_7_hari_buka": 252.29,
+      "random_forest_default": 159.92,
+      "random_forest_tuned": 190.64,
+      "best_model": 166.33,
+      "lstm_deep_learning": 70.91
+    },
+    {
+      "tanggal": "2026-11-15",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-16",
+      "hari_ke": 0,
+      "actual": 280.0,
+      "baseline_dow_recent28": 322.0,
+      "fallback_7_hari_buka": 241.71,
+      "random_forest_default": 277.72,
+      "random_forest_tuned": 279.71,
+      "best_model": 298.69,
+      "lstm_deep_learning": 153.28
+    },
+    {
+      "tanggal": "2026-11-17",
+      "hari_ke": 1,
+      "actual": 270.0,
+      "baseline_dow_recent28": 291.25,
+      "fallback_7_hari_buka": 264.43,
+      "random_forest_default": 268.78,
+      "random_forest_tuned": 260.99,
+      "best_model": 281.91,
+      "lstm_deep_learning": 115.3
+    },
+    {
+      "tanggal": "2026-11-18",
+      "hari_ke": 2,
+      "actual": 287.0,
+      "baseline_dow_recent28": 323.25,
+      "fallback_7_hari_buka": 257.43,
+      "random_forest_default": 252.97,
+      "random_forest_tuned": 248.81,
+      "best_model": 247.12,
+      "lstm_deep_learning": 2.09
+    },
+    {
+      "tanggal": "2026-11-19",
+      "hari_ke": 3,
+      "actual": 262.0,
+      "baseline_dow_recent28": 300.0,
+      "fallback_7_hari_buka": 254.86,
+      "random_forest_default": 271.1,
+      "random_forest_tuned": 264.93,
+      "best_model": 259.25,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-20",
+      "hari_ke": 4,
+      "actual": 234.0,
+      "baseline_dow_recent28": 246.5,
+      "fallback_7_hari_buka": 255.0,
+      "random_forest_default": 232.41,
+      "random_forest_tuned": 234.2,
+      "best_model": 224.2,
+      "lstm_deep_learning": 8.89
+    },
+    {
+      "tanggal": "2026-11-21",
+      "hari_ke": 5,
+      "actual": 115.0,
+      "baseline_dow_recent28": 146.25,
+      "fallback_7_hari_buka": 246.57,
+      "random_forest_default": 180.81,
+      "random_forest_tuned": 198.56,
+      "best_model": 213.05,
+      "lstm_deep_learning": 59.27
+    },
+    {
+      "tanggal": "2026-11-22",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-23",
+      "hari_ke": 0,
+      "actual": 267.0,
+      "baseline_dow_recent28": 308.5,
+      "fallback_7_hari_buka": 228.71,
+      "random_forest_default": 262.06,
+      "random_forest_tuned": 262.67,
+      "best_model": 264.88,
+      "lstm_deep_learning": 78.03
+    },
+    {
+      "tanggal": "2026-11-24",
+      "hari_ke": 1,
+      "actual": 273.0,
+      "baseline_dow_recent28": 294.5,
+      "fallback_7_hari_buka": 245.0,
+      "random_forest_default": 241.69,
+      "random_forest_tuned": 247.7,
+      "best_model": 254.88,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-25",
+      "hari_ke": 2,
+      "actual": 298.0,
+      "baseline_dow_recent28": 295.0,
+      "fallback_7_hari_buka": 244.0,
+      "random_forest_default": 250.75,
+      "random_forest_tuned": 249.16,
+      "best_model": 236.98,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-26",
+      "hari_ke": 3,
+      "actual": 250.0,
+      "baseline_dow_recent28": 282.25,
+      "fallback_7_hari_buka": 248.0,
+      "random_forest_default": 274.44,
+      "random_forest_tuned": 273.21,
+      "best_model": 252.18,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-27",
+      "hari_ke": 4,
+      "actual": 266.0,
+      "baseline_dow_recent28": 240.25,
+      "fallback_7_hari_buka": 242.71,
+      "random_forest_default": 232.09,
+      "random_forest_tuned": 230.84,
+      "best_model": 229.83,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-28",
+      "hari_ke": 5,
+      "actual": 148.0,
+      "baseline_dow_recent28": 124.5,
+      "fallback_7_hari_buka": 243.29,
+      "random_forest_default": 161.95,
+      "random_forest_tuned": 192.19,
+      "best_model": 174.15,
+      "lstm_deep_learning": 24.18
+    },
+    {
+      "tanggal": "2026-11-29",
+      "hari_ke": 6,
+      "actual": 0.0,
+      "baseline_dow_recent28": 0.0,
+      "fallback_7_hari_buka": 0.0,
+      "random_forest_default": 0.0,
+      "random_forest_tuned": 0.0,
+      "best_model": 0.0,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-11-30",
+      "hari_ke": 0,
+      "actual": 267.0,
+      "baseline_dow_recent28": 295.5,
+      "fallback_7_hari_buka": 231.0,
+      "random_forest_default": 249.79,
+      "random_forest_tuned": 246.63,
+      "best_model": 263.94,
+      "lstm_deep_learning": 0.0
+    },
+    {
+      "tanggal": "2026-12-01",
+      "hari_ke": 1,
+      "actual": 243.0,
+      "baseline_dow_recent28": 289.0,
+      "fallback_7_hari_buka": 252.71,
+      "random_forest_default": 239.53,
+      "random_forest_tuned": 240.4,
+      "best_model": 242.49,
+      "lstm_deep_learning": 0.0
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Training & experiment notebook dependencies (dev-only; not needed in Docker runtime)
+tensorflow>=2.16.0
+matplotlib>=3.9.0
+nbformat>=5.10.0
+nbconvert>=7.16.0
+ipykernel>=6.29.0

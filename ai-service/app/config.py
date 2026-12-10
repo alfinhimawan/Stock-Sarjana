@@ -16,8 +16,8 @@ class Settings(BaseSettings):
 
     ai_service_api_key: str = "dev-secret-key"
 
-    default_vision_provider: str = "groq"
-    vision_fallback_order: str = "groq,gemini,huggingface"
+    default_vision_provider: str = "gemini"
+    vision_fallback_order: str = "gemini,groq,huggingface"
 
     groq_api_keys: str = ""
     groq_vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"

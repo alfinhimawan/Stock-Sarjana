@@ -22,10 +22,10 @@ def _make_test_image_bytes() -> bytes:
 def _override_settings() -> Settings:
     return Settings(
         ai_service_api_key="test-secret-key",
-        default_vision_provider="groq",
-        vision_fallback_order="groq,gemini,huggingface",
-        groq_api_keys="groq-key-1,groq-key-2",
-        gemini_api_keys="gemini-key-1",
+        default_vision_provider="gemini",
+        vision_fallback_order="gemini,groq,huggingface",
+        gemini_api_keys="gemini-key-1,gemini-key-2",
+        groq_api_keys="groq-key-1",
     )
 
 
@@ -59,6 +59,7 @@ def test_health_is_public():
     body = resp.json()
     assert body["status"] == "ok"
     assert body["model_loaded"] is True
+    assert "gemini" in body["vision_providers_configured"]
     assert "groq" in body["vision_providers_configured"]
 
 
@@ -109,7 +110,7 @@ def test_scan_receipt_rejects_non_image():
     assert resp.status_code == 400
 
 
-def test_scan_receipt_groq_success():
+def test_scan_receipt_gemini_success():
     fake_json = json.dumps(
         {
             "is_valid_receipt": True,
@@ -135,7 +136,7 @@ def test_scan_receipt_groq_success():
         }
     )
     with patch(
-        "app.services.receipt_scanner.MultiProviderReceiptScanner._call_groq",
+        "app.services.receipt_scanner.MultiProviderReceiptScanner._call_gemini",
         new=AsyncMock(return_value=fake_json),
     ):
         resp = client.post(
@@ -145,7 +146,7 @@ def test_scan_receipt_groq_success():
         )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["model_name"] == "groq"
+    assert body["model_name"] == "gemini-2.5-flash"
     assert body["supplier_name"] == "CV Ayam Jaya"
     assert len(body["items"]) == 2
     assert body["items"][0]["is_chicken"] is True
@@ -163,7 +164,7 @@ def test_scan_receipt_blurry_returns_422():
         }
     )
     with patch(
-        "app.services.receipt_scanner.MultiProviderReceiptScanner._call_groq",
+        "app.services.receipt_scanner.MultiProviderReceiptScanner._call_gemini",
         new=AsyncMock(return_value=fake_json),
     ):
         resp = client.post(
@@ -174,10 +175,10 @@ def test_scan_receipt_blurry_returns_422():
     assert resp.status_code == 422
 
 
-def test_scan_receipt_fallback_from_groq_429_to_gemini():
+def test_scan_receipt_fallback_from_gemini_429_to_groq():
     from app.services.receipt_scanner import ReceiptError
 
-    gemini_json = json.dumps(
+    groq_json = json.dumps(
         {
             "is_valid_receipt": True,
             "reason": None,
@@ -196,12 +197,12 @@ def test_scan_receipt_fallback_from_groq_429_to_gemini():
     )
     with (
         patch(
-            "app.services.receipt_scanner.MultiProviderReceiptScanner._call_groq",
+            "app.services.receipt_scanner.MultiProviderReceiptScanner._call_gemini",
             new=AsyncMock(side_effect=ReceiptError(429, "AI_QUOTA_EXCEEDED", "Rate limit")),
         ),
         patch(
-            "app.services.receipt_scanner.MultiProviderReceiptScanner._call_gemini",
-            new=AsyncMock(return_value=gemini_json),
+            "app.services.receipt_scanner.MultiProviderReceiptScanner._call_groq",
+            new=AsyncMock(return_value=groq_json),
         ),
     ):
         resp = client.post(
@@ -210,4 +211,4 @@ def test_scan_receipt_fallback_from_groq_429_to_gemini():
             headers=AUTH_HEADERS,
         )
     assert resp.status_code == 200
-    assert resp.json()["model_name"] == "gemini-2.5-flash"
+    assert resp.json()["model_name"] == "groq"

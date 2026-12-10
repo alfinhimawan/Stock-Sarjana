@@ -44,7 +44,8 @@ Sistem ini memadukan tiga disiplin secara terpisah (*decoupled*):
 | :------ | :-- | :--------- |
 | **Web Client (Frontend)** | [stock-sarjana.vercel.app](https://stock-sarjana.vercel.app) | Aplikasi operasional koordinator (React + Vite) |
 | **Core API (Backend)** | [stock-sarjana-api.vercel.app/api/v1](https://stock-sarjana-api.vercel.app/api/v1/health) | REST API Express + PostgreSQL Neon |
-| **Swagger / OpenAPI Docs** | [stock-sarjana-api.vercel.app/api/v1/docs](https://stock-sarjana-api.vercel.app/api/v1/docs) | Dokumentasi kontrak REST API interaktif |
+| **Core API Swagger Docs** | [stock-sarjana-api.vercel.app/api/v1/docs](https://stock-sarjana-api.vercel.app/api/v1/docs) | Dokumentasi kontrak REST API interaktif |
+| **AI Service (HF Spaces)** | [alvitodev-stoksarjana-ai-service.hf.space](https://alvitodev-stoksarjana-ai-service.hf.space/health) | Layanan FastAPI forecasting & scan nota AI ([Swagger Docs](https://alvitodev-stoksarjana-ai-service.hf.space/docs)) |
 | **Dasbor Analisis Streamlit** | [stoksarjana-analytics.streamlit.app](https://stoksarjana-analytics.streamlit.app) | Dasbor analitik historis tim Data Science |
 
 ---

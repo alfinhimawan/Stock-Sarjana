@@ -25,8 +25,11 @@ Layanan FastAPI untuk **Ayam Geprek Sarjana (Tim A26-CS281 — Asah 2026)**:
 app = gr.mount_gradio_app(fastapi_app, demo, path="/")
 
 if __name__ == "__main__":
+    host = os.environ.get("GRADIO_SERVER_NAME", "0.0.0.0")
+    port = int(os.environ.get("GRADIO_SERVER_PORT") or os.environ.get("PORT") or "7860")
+    print(f"Starting StokSarjana AI Service on {host}:{port}", flush=True)
     uvicorn.run(
         app,
-        host="0.0.0.0",
-        port=int(os.environ.get("PORT", "7860")),
+        host=host,
+        port=port,
     )

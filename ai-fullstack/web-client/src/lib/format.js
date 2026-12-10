@@ -184,9 +184,14 @@ export function parseRupiahInput(raw) {
 
 /**
  * Format angka ribuan untuk input Rupiah (misal 750000 -> "750.000").
+ * Membulatkan angka desimal (number) terlebih dahulu agar 154888.89 -> "154.889", bukan "15.488.889".
  */
 export function formatThousandsId(num) {
   if (num === '' || num === null || num === undefined) return '';
+  if (typeof num === 'number') {
+    if (!Number.isFinite(num)) return '';
+    return new Intl.NumberFormat('id-ID').format(Math.max(0, Math.round(num)));
+  }
   const digits = String(num).replace(/[^\d]/g, '');
   if (!digits) return '';
   return new Intl.NumberFormat('id-ID').format(Number(digits));

@@ -634,7 +634,7 @@ export function StockStoreProvider({ children }) {
     [horizonDays, today, stockSummary.minStock, stockSummary.currentStock]
   );
 
-  // Catat Stok Masuk
+  // Catat Stok Masuk (mendukung 1 potongan maupun multi-potongan dalam 1 transaksi)
   const addStockIn = useCallback(
     async ({
       entryDate,
@@ -642,17 +642,28 @@ export function StockStoreProvider({ children }) {
       itemName,
       quantity,
       totalPrice,
+      items: lineItems,
       supplierName,
       note,
       source,
       aiLogId,
     }) => {
-      const numericQty = Number(quantity);
-      const numericPrice = Number(totalPrice) || 0;
-      const resolvedItem =
-        items.find((i) => i.id === Number(itemId)) ||
-        items.find((i) => i.name === itemName) ||
-        items[0];
+      const rawLines =
+        Array.isArray(lineItems) && lineItems.length > 0
+          ? lineItems
+          : [{ itemId, itemName, quantity, totalPrice }];
+
+      const normalizedLines = rawLines.map((line) => {
+        const resolvedItem =
+          items.find((i) => i.id === Number(line.itemId)) ||
+          items.find((i) => i.name === line.itemName) ||
+          items[0];
+        return {
+          item: resolvedItem,
+          quantity: Number(line.quantity),
+          totalPrice: Math.max(0, Math.round(Number(line.totalPrice) || 0)),
+        };
+      });
 
       let createdRes = null;
       if (dataMode === 'live') {
@@ -663,13 +674,11 @@ export function StockStoreProvider({ children }) {
             source: source || 'manual',
             ai_log_id: source === 'scan_nota' ? aiLogId || null : null,
             note: note || undefined,
-            items: [
-              {
-                item_id: resolvedItem.id,
-                quantity: numericQty,
-                total_price: numericPrice,
-              },
-            ],
+            items: normalizedLines.map((line) => ({
+              item_id: line.item.id,
+              quantity: line.quantity,
+              total_price: line.totalPrice,
+            })),
           });
         } catch (err) {
           throw new Error(extractApiErrorMessage(err, 'Gagal menyimpan stok masuk ke server.'));
@@ -679,49 +688,70 @@ export function StockStoreProvider({ children }) {
       const nowTime = createdRes?.created_at
         ? formatTimeWib(createdRes.created_at)
         : getCurrentTimeWib();
-      const newRecord = {
-        id: createdRes?.id ? `${createdRes.id}-${resolvedItem.id}` : `si-${Date.now()}`,
+      const baseCreatedAt =
+        createdRes?.created_at || `${entryDate}T${nowTime.replace('.', ':')}:00+07:00`;
+
+      const newRecords = normalizedLines.map((line, idx) => ({
+        id: createdRes?.id
+          ? `${createdRes.id}-${line.item.id}`
+          : `si-${Date.now()}-${idx}-${line.item.id}`,
         transactionId: createdRes?.id || null,
         entryDate,
         time: nowTime,
         source: source || 'manual',
-        itemId: resolvedItem.id,
-        itemName: resolvedItem.name,
-        quantity: numericQty,
-        totalPrice: numericPrice,
+        itemId: line.item.id,
+        itemName: line.item.name,
+        quantity: line.quantity,
+        totalPrice: line.totalPrice,
         supplierName: supplierName || '',
         note: note || (source === 'scan_nota' ? 'Scan Nota AI' : 'Input manual'),
-        createdAt: createdRes?.created_at || `${entryDate}T${nowTime.replace('.', ':')}:00+07:00`,
-      };
+        createdAt: baseCreatedAt,
+      }));
 
-      setStockInList((prev) => [newRecord, ...prev]);
+      setStockInList((prev) => [...newRecords, ...prev]);
       if (dataMode === 'live') {
         await syncLiveBalance();
       }
-      return newRecord;
+      return newRecords.length === 1 ? newRecords[0] : newRecords;
     },
     [dataMode, items, syncLiveBalance]
   );
 
-  // Scan Nota Pembelian (Gemini AI melalui core-api -> ai-service)
+  // Scan Nota Pembelian (Vision AI melalui core-api -> ai-service)
   const scanReceiptFile = useCallback(
     async (file) => {
       try {
         const response = await receiptApi.scanReceipt(file);
-        const firstItem = response?.draft?.items?.[0];
-        const candidateName = String(firstItem?.item_name || firstItem?.name || '').toLowerCase();
-        const matched =
-          items.find((i) => i.id === Number(firstItem?.item_id)) ||
-          items.find((i) => candidateName && i.name.toLowerCase() === candidateName) ||
-          items[0];
+        const rawDraftItems = Array.isArray(response?.draft?.items) ? response.draft.items : [];
+        const mappedItems = rawDraftItems.map((raw) => {
+          const candidateName = String(raw?.item_name || raw?.name || '').toLowerCase();
+          const matched =
+            items.find((i) => i.id === Number(raw?.item_id)) ||
+            items.find((i) => candidateName && i.name.toLowerCase() === candidateName) ||
+            items[0];
+          return {
+            itemId: matched.id,
+            itemName: matched.name,
+            quantity: raw?.quantity ?? '',
+            totalPrice: Math.max(0, Math.round(Number(raw?.total_price) || 0)),
+          };
+        });
+        const firstMapped = mappedItems[0] || {
+          itemId: items[0].id,
+          itemName: items[0].name,
+          quantity: '',
+          totalPrice: 0,
+        };
         return {
           aiLogId: response.ai_log_id,
+          modelName: response.model_name || null,
           fileName: file.name,
           receiptDate: response?.draft?.receipt_date || today,
-          itemId: matched.id,
-          itemName: matched.name,
-          quantity: firstItem?.quantity ?? '',
-          totalPrice: firstItem?.total_price ?? 0,
+          itemId: firstMapped.itemId,
+          itemName: firstMapped.itemName,
+          quantity: firstMapped.quantity,
+          totalPrice: firstMapped.totalPrice,
+          items: mappedItems,
           supplierName: response?.draft?.supplier_name || '',
           ignoredCount: response?.draft?.ignored_items?.length || 0,
           warnings: Array.isArray(response?.warnings) ? response.warnings : [],
@@ -740,13 +770,22 @@ export function StockStoreProvider({ children }) {
         await new Promise((resolve) => window.setTimeout(resolve, 650));
         return {
           aiLogId: null,
+          modelName: 'preview',
           fileName: file.name,
           receiptDate: today,
           itemId: items[0].id,
           itemName: items[0].name,
           quantity: 40,
           totalPrice: 600000,
-          supplierName: 'Pemasok Ayam Segar UNY',
+          items: [
+            {
+              itemId: items[0].id,
+              itemName: items[0].name,
+              quantity: 40,
+              totalPrice: 600000,
+            },
+          ],
+          supplierName: 'Pemasok Ayam Segar',
           ignoredCount: 1,
           warnings: [],
         };

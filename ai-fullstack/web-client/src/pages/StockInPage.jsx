@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Camera,
@@ -6,7 +6,9 @@ import {
   Download,
   FileText,
   Loader2,
+  Plus,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { ALLOWED_RECEIPT_TYPES, MAX_RECEIPT_SIZE_BYTES } from '@/api/receipt.api';
 import { useStockStore } from '@/context/StockStoreContext';
@@ -48,13 +50,34 @@ export function StockInPage() {
   const [scanError, setScanError] = useState('');
   const [aiLogId, setAiLogId] = useState(null);
 
+  const createEmptyLine = (itemId) => ({
+    rowKey: `row-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    itemId: String(itemId || items[0]?.id || 1),
+    quantity: '',
+    totalPriceDisplay: '',
+  });
+
   const [entryDate, setEntryDate] = useState(today);
-  const [selectedItemId, setSelectedItemId] = useState(String(items[0]?.id || 1));
-  const [quantity, setQuantity] = useState('');
-  const [totalPriceDisplay, setTotalPriceDisplay] = useState('');
+  const [lineItems, setLineItems] = useState(() => [
+    {
+      rowKey: 'row-initial',
+      itemId: String(items[0]?.id || 1),
+      quantity: '',
+      totalPriceDisplay: '',
+    },
+  ]);
   const [noteOrSupplier, setNoteOrSupplier] = useState('');
   const [source, setSource] = useState('manual');
   const [fieldErrors, setFieldErrors] = useState({});
+
+  const draftTotals = useMemo(() => {
+    const totalQty = lineItems.reduce((sum, row) => sum + (Number(row.quantity) || 0), 0);
+    const totalPrice = lineItems.reduce(
+      (sum, row) => sum + parseRupiahInput(row.totalPriceDisplay),
+      0
+    );
+    return { totalQty, totalPrice };
+  }, [lineItems]);
 
   const { execute: runScan, isLoading: isScanning } = useAsyncAction(scanReceiptFile);
   const { execute: submitStockIn, isLoading: isSubmitting } = useAsyncAction(addStockIn);
@@ -94,18 +117,40 @@ export function StockInPage() {
       setAiLogId(draft.aiLogId || null);
       setSource('scan_nota');
       setEntryDate(draft.receiptDate || today);
-      setSelectedItemId(String(draft.itemId || items[0]?.id || 1));
-      setQuantity(String(draft.quantity || ''));
-      setTotalPriceDisplay(draft.totalPrice ? `Rp ${formatThousandsId(draft.totalPrice)}` : '');
+
+      const draftRows =
+        Array.isArray(draft.items) && draft.items.length > 0
+          ? draft.items.map((row, idx) => ({
+              rowKey: `scan-${Date.now()}-${idx}-${row.itemId}`,
+              itemId: String(row.itemId || items[0]?.id || 1),
+              quantity: row.quantity ? String(row.quantity) : '',
+              totalPriceDisplay:
+                row.totalPrice > 0 ? `Rp ${formatThousandsId(Math.round(row.totalPrice))}` : '',
+            }))
+          : [
+              {
+                rowKey: `scan-${Date.now()}-0`,
+                itemId: String(draft.itemId || items[0]?.id || 1),
+                quantity: draft.quantity ? String(draft.quantity) : '',
+                totalPriceDisplay:
+                  draft.totalPrice > 0
+                    ? `Rp ${formatThousandsId(Math.round(draft.totalPrice))}`
+                    : '',
+              },
+            ];
+
+      setLineItems(draftRows);
       if (draft.supplierName) {
         setNoteOrSupplier(draft.supplierName);
       }
       setFieldErrors({});
       const firstWarning = Array.isArray(draft.warnings) ? draft.warnings[0] : null;
+      const scannedCount = draftRows.length;
       showToast({
         title: firstWarning ? 'Nota dipindai dengan catatan' : 'Nota berhasil dipindai',
         description:
-          firstWarning || 'Periksa kembali draf formulir di samping sebelum menyimpan.',
+          firstWarning ||
+          `${scannedCount} potongan ayam otomatis mengisi formulir. Periksa kembali sebelum menyimpan.`,
         variant: firstWarning ? 'info' : 'success',
       });
     } catch (err) {
@@ -126,22 +171,36 @@ export function StockInPage() {
     }
   };
 
-  const handlePriceChange = (value) => {
+  const updateLineItem = (rowKey, patch) => {
+    setLineItems((prev) =>
+      prev.map((row) => (row.rowKey === rowKey ? { ...row, ...patch } : row))
+    );
+  };
+
+  const handleRowPriceChange = (rowKey, value) => {
     const digits = value.replace(/[^\d]/g, '');
-    if (!digits) {
-      setTotalPriceDisplay('');
-      return;
-    }
-    setTotalPriceDisplay(`Rp ${formatThousandsId(digits)}`);
+    const formatted = digits ? `Rp ${formatThousandsId(digits)}` : '';
+    updateLineItem(rowKey, { totalPriceDisplay: formatted });
+    setFieldErrors((prev) => ({ ...prev, [`price_${rowKey}`]: undefined }));
+  };
+
+  const handleAddLine = () => {
+    const usedIds = new Set(lineItems.map((row) => row.itemId));
+    const nextItem = items.find((it) => !usedIds.has(String(it.id))) || items[0];
+    setLineItems((prev) => [...prev, createEmptyLine(nextItem?.id)]);
+    setFieldErrors((prev) => ({ ...prev, duplicateItem: undefined }));
+  };
+
+  const handleRemoveLine = (rowKey) => {
+    setLineItems((prev) => (prev.length <= 1 ? prev : prev.filter((row) => row.rowKey !== rowKey)));
+    setFieldErrors((prev) => ({ ...prev, duplicateItem: undefined }));
   };
 
   const handleReset = () => {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     setPreviewUrl('');
     setEntryDate(today);
-    setSelectedItemId(String(items[0]?.id || 1));
-    setQuantity('');
-    setTotalPriceDisplay('');
+    setLineItems([createEmptyLine(items[0]?.id)]);
     setNoteOrSupplier('');
     setSource('manual');
     setAiLogId(null);
@@ -162,15 +221,24 @@ export function StockInPage() {
       errors.entryDate = 'Tanggal pembelian tidak boleh melebihi hari ini.';
     }
 
-    const qtyNum = Number(quantity);
-    if (!quantity || !Number.isInteger(qtyNum) || qtyNum < 1) {
-      errors.quantity = 'Jumlah harus berupa bilangan bulat lebih dari 0.';
-    }
+    const seenItemIds = new Set();
+    lineItems.forEach((row) => {
+      if (seenItemIds.has(row.itemId)) {
+        errors.duplicateItem =
+          'Terdapat potongan ayam yang sama di lebih dari satu baris. Gabungkan jumlahnya dalam 1 baris.';
+      }
+      seenItemIds.add(row.itemId);
 
-    const priceNum = parseRupiahInput(totalPriceDisplay);
-    if (Number.isNaN(priceNum) || priceNum < 0) {
-      errors.totalPrice = 'Total harga tidak boleh negatif.';
-    }
+      const qtyNum = Number(row.quantity);
+      if (!row.quantity || !Number.isInteger(qtyNum) || qtyNum < 1) {
+        errors[`qty_${row.rowKey}`] = 'Jumlah harus bilangan bulat minimal 1.';
+      }
+
+      const priceNum = parseRupiahInput(row.totalPriceDisplay);
+      if (Number.isNaN(priceNum) || priceNum < 0) {
+        errors[`price_${row.rowKey}`] = 'Total harga tidak boleh negatif.';
+      }
+    });
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -180,25 +248,37 @@ export function StockInPage() {
     event.preventDefault();
     if (!validateForm()) return;
 
-    const matchedItem = items.find((i) => String(i.id) === selectedItemId) || items[0];
-    const parsedPrice = parseRupiahInput(totalPriceDisplay);
+    const payloadItems = lineItems.map((row) => {
+      const matchedItem = items.find((i) => String(i.id) === row.itemId) || items[0];
+      return {
+        itemId: matchedItem.id,
+        itemName: matchedItem.name,
+        quantity: Number(row.quantity),
+        totalPrice: parseRupiahInput(row.totalPriceDisplay),
+      };
+    });
+
+    const totalQty = payloadItems.reduce((sum, it) => sum + it.quantity, 0);
+    const totalPrice = payloadItems.reduce((sum, it) => sum + it.totalPrice, 0);
 
     try {
       await submitStockIn({
         entryDate,
-        itemId: matchedItem.id,
-        itemName: matchedItem.name,
-        quantity: Number(quantity),
-        totalPrice: parsedPrice,
+        items: payloadItems,
         supplierName: noteOrSupplier.trim(),
         note: noteOrSupplier.trim(),
         source,
         aiLogId,
       });
 
+      const summaryDesc =
+        payloadItems.length === 1
+          ? `+${totalQty} potong ${payloadItems[0].itemName} (${formatRupiah(totalPrice)}) berhasil ditambahkan.`
+          : `+${totalQty} potong dari ${payloadItems.length} potongan (${formatRupiah(totalPrice)}) berhasil ditambahkan.`;
+
       showToast({
         title: 'Stok masuk tersimpan',
-        description: `+${quantity} potong ${matchedItem.name} (${formatRupiah(parsedPrice)}) berhasil ditambahkan.`,
+        description: summaryDesc,
         variant: 'success',
       });
       handleReset();
@@ -401,64 +481,134 @@ export function StockInPage() {
                 </p>
               </div>
 
-              <div>
-                <Label htmlFor="stock-in-item">Potongan Ayam</Label>
-                <Select
-                  id="stock-in-item"
-                  value={selectedItemId}
-                  onChange={(e) => setSelectedItemId(e.target.value)}
-                  wrapperClassName="w-full"
-                  className="h-11 bg-[#FAF9F6]"
-                >
-                  {items.map((item) => (
-                    <option key={item.id} value={String(item.id)}>
-                      {item.name}
-                    </option>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium text-[#3F3F46]">
+                    Rincian Potongan Ayam ({lineItems.length})
+                  </span>
+                  {lineItems.length < items.length && (
+                    <button
+                      type="button"
+                      onClick={handleAddLine}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#EA580C]/[0.10] px-2.5 py-1 text-[11.5px] font-semibold text-[#C2410C] transition-colors hover:bg-[#EA580C]/[0.16]"
+                    >
+                      <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                      Tambah Potongan
+                    </button>
+                  )}
+                </div>
+
+                {fieldErrors.duplicateItem && (
+                  <p role="alert" className="text-xs font-medium text-[#DC2626]">
+                    {fieldErrors.duplicateItem}
+                  </p>
+                )}
+
+                <div className="space-y-3">
+                  {lineItems.map((row, idx) => (
+                    <div
+                      key={row.rowKey}
+                      className={cn(
+                        'space-y-3',
+                        lineItems.length > 1 &&
+                          'rounded-2xl border border-black/[0.06] bg-[#FAF9F6]/80 p-3.5'
+                      )}
+                    >
+                      <div className="flex items-end gap-2">
+                        <div className="flex-1">
+                          <Label htmlFor={`stock-in-item-${row.rowKey}`}>
+                            {lineItems.length > 1 ? `Potongan #${idx + 1}` : 'Potongan Ayam'}
+                          </Label>
+                          <Select
+                            id={`stock-in-item-${row.rowKey}`}
+                            value={row.itemId}
+                            onChange={(e) => {
+                              updateLineItem(row.rowKey, { itemId: e.target.value });
+                              setFieldErrors((prev) => ({ ...prev, duplicateItem: undefined }));
+                            }}
+                            wrapperClassName="w-full"
+                            className="h-11 bg-[#FAF9F6]"
+                          >
+                            {items.map((item) => (
+                              <option key={item.id} value={String(item.id)}>
+                                {item.name}
+                              </option>
+                            ))}
+                          </Select>
+                        </div>
+
+                        {lineItems.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveLine(row.rowKey)}
+                            aria-label={`Hapus baris potongan ${idx + 1}`}
+                            className="inline-flex h-11 w-10 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white text-[#6E6E73] transition-colors hover:border-[#DC2626]/30 hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                          >
+                            <Trash2 aria-hidden="true" className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div>
+                          <Label htmlFor={`stock-in-qty-${row.rowKey}`}>Jumlah</Label>
+                          <InputWithSuffix
+                            id={`stock-in-qty-${row.rowKey}`}
+                            type="text"
+                            inputMode="numeric"
+                            suffix="potong"
+                            placeholder="Contoh: 40"
+                            value={row.quantity}
+                            error={Boolean(fieldErrors[`qty_${row.rowKey}`])}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^\d]/g, '');
+                              updateLineItem(row.rowKey, { quantity: val });
+                              setFieldErrors((prev) => ({
+                                ...prev,
+                                [`qty_${row.rowKey}`]: undefined,
+                              }));
+                            }}
+                          />
+                          {fieldErrors[`qty_${row.rowKey}`] && (
+                            <p className="mt-1 text-xs text-[#DC2626]">
+                              {fieldErrors[`qty_${row.rowKey}`]}
+                            </p>
+                          )}
+                        </div>
+
+                        <div>
+                          <Label htmlFor={`stock-in-price-${row.rowKey}`}>Total Harga</Label>
+                          <Input
+                            id={`stock-in-price-${row.rowKey}`}
+                            type="text"
+                            inputMode="numeric"
+                            placeholder="Rp 154.889"
+                            value={row.totalPriceDisplay}
+                            error={Boolean(fieldErrors[`price_${row.rowKey}`])}
+                            className="tabular-nums font-semibold"
+                            onChange={(e) => handleRowPriceChange(row.rowKey, e.target.value)}
+                          />
+                          {fieldErrors[`price_${row.rowKey}`] && (
+                            <p className="mt-1 text-xs text-[#DC2626]">
+                              {fieldErrors[`price_${row.rowKey}`]}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
                   ))}
-                </Select>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="stock-in-qty">Jumlah</Label>
-                  <InputWithSuffix
-                    id="stock-in-qty"
-                    type="text"
-                    inputMode="numeric"
-                    suffix="potong"
-                    placeholder="Contoh: 50"
-                    value={quantity}
-                    error={Boolean(fieldErrors.quantity)}
-                    onChange={(e) => {
-                      const val = e.target.value.replace(/[^\d]/g, '');
-                      setQuantity(val);
-                      setFieldErrors((prev) => ({ ...prev, quantity: undefined }));
-                    }}
-                  />
-                  {fieldErrors.quantity && (
-                    <p className="mt-1.5 text-xs text-[#DC2626]">{fieldErrors.quantity}</p>
-                  )}
                 </div>
 
-                <div>
-                  <Label htmlFor="stock-in-price">Total Harga</Label>
-                  <Input
-                    id="stock-in-price"
-                    type="text"
-                    inputMode="numeric"
-                    placeholder="Rp 750.000"
-                    value={totalPriceDisplay}
-                    error={Boolean(fieldErrors.totalPrice)}
-                    className="tabular-nums font-semibold"
-                    onChange={(e) => {
-                      handlePriceChange(e.target.value);
-                      setFieldErrors((prev) => ({ ...prev, totalPrice: undefined }));
-                    }}
-                  />
-                  {fieldErrors.totalPrice && (
-                    <p className="mt-1.5 text-xs text-[#DC2626]">{fieldErrors.totalPrice}</p>
-                  )}
-                </div>
+                {lineItems.length > 1 && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#EA580C]/15 bg-[#FFF7ED]/70 px-4 py-2.5 text-xs font-semibold tabular-nums">
+                    <span className="text-[#9A3412]">
+                      Total Draf ({lineItems.length} potongan)
+                    </span>
+                    <span className="text-[#1D1D1F]">
+                      +{draftTotals.totalQty} potong • {formatRupiah(draftTotals.totalPrice)}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <div>

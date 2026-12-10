@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import os
 
+# Disable Gradio Node SSR server so it never collides with Uvicorn on port 7860
+os.environ["GRADIO_SSR_MODE"] = "false"
+
 import gradio as gr
 import uvicorn
 
@@ -22,12 +25,12 @@ Layanan FastAPI untuk **Ayam Geprek Sarjana (Tim A26-CS281 — Asah 2026)**:
         """.strip()
     )
 
-app = gr.mount_gradio_app(fastapi_app, demo, path="/")
+app = gr.mount_gradio_app(fastapi_app, demo, path="/", ssr_mode=False)
 
 if __name__ == "__main__":
     host = os.environ.get("GRADIO_SERVER_NAME", "0.0.0.0")
     port = int(os.environ.get("GRADIO_SERVER_PORT") or os.environ.get("PORT") or "7860")
-    print(f"Starting StokSarjana AI Service on {host}:{port}", flush=True)
+    print(f"Starting StokSarjana AI Service on {host}:{port} (ssr_mode=False)", flush=True)
     uvicorn.run(
         app,
         host=host,

@@ -323,16 +323,11 @@ class MultiProviderReceiptScanner:
         return resp.json()["choices"][0]["message"]["content"]
 
     async def _call_gemini(self, image_b64: str, mime: str, api_key: str) -> str:
-        if api_key.startswith("AQ."):
-            url = (
-                f"https://aiplatform.googleapis.com/v1/publishers/google/models/"
-                f"{self.settings.gemini_model}:generateContent?key={api_key}"
-            )
-        else:
-            url = (
-                f"https://generativelanguage.googleapis.com/v1beta/models/"
-                f"{self.settings.gemini_model}:generateContent?key={api_key}"
-            )
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{self.settings.gemini_model}:generateContent"
+        )
+        headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
         body = {
             "contents": [
                 {
@@ -349,7 +344,7 @@ class MultiProviderReceiptScanner:
             },
         }
         async with httpx.AsyncClient(timeout=self.settings.vision_timeout_seconds) as client:
-            resp = await client.post(url, json=body)
+            resp = await client.post(url, headers=headers, json=body)
         if resp.status_code == 429:
             raise ReceiptError(429, "AI_QUOTA_EXCEEDED", "Kuota Gemini terlampaui.")
         if resp.status_code >= 500:

@@ -16,14 +16,14 @@ class Settings(BaseSettings):
 
     ai_service_api_key: str = "dev-secret-key"
 
-    default_vision_provider: str = "huggingface"
-    vision_fallback_order: str = "huggingface,gemini,groq"
+    default_vision_provider: str = "gemini"
+    vision_fallback_order: str = "gemini,groq,huggingface"
 
     groq_api_keys: str = ""
-    groq_vision_model: str = "meta-llama/llama-4-scout-17b-16e-instruct"
+    groq_vision_model: str = "qwen/qwen3.8-27b"
 
     gemini_api_keys: str = ""
-    gemini_model: str = "gemini-2.5-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
 
     hf_api_token: str = ""
     hf_vision_model: str = "Qwen/Qwen3-VL-8B-Instruct"

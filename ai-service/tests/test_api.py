@@ -146,7 +146,7 @@ def test_scan_receipt_gemini_success():
         )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["model_name"] == "gemini-2.5-flash"
+    assert body["model_name"] == "gemini-3.5-flash-lite"
     assert body["supplier_name"] == "CV Ayam Jaya"
     assert len(body["items"]) == 2
     assert body["items"][0]["is_chicken"] is True
@@ -254,16 +254,16 @@ def test_scan_receipt_expands_ayam_potong_9_into_official_cuts():
     assert round(sum(i["total_price"] for i in items), 2) == 697000.0
 
 
-def test_call_gemini_routes_aq_key_to_vertex_ai():
+def test_call_gemini_uses_x_goog_api_key_header_for_aq_and_aiza_keys():
     import asyncio
     from unittest.mock import MagicMock
     from app.services.receipt_scanner import MultiProviderReceiptScanner
 
     scanner = MultiProviderReceiptScanner(_override_settings())
-    captured_urls: list[str] = []
+    captured_calls: list[tuple[str, dict | None]] = []
 
-    async def fake_post(url, json=None, **kwargs):
-        captured_urls.append(url)
+    async def fake_post(url, headers=None, json=None, **kwargs):
+        captured_calls.append((url, headers))
         resp = MagicMock()
         resp.status_code = 200
         resp.json.return_value = {"candidates": [{"content": {"parts": [{"text": "{}"}]}}]}
@@ -274,5 +274,8 @@ def test_call_gemini_routes_aq_key_to_vertex_ai():
         asyncio.run(scanner._call_gemini("AAAA", "image/jpeg", "AQ.testkey"))
         asyncio.run(scanner._call_gemini("AAAA", "image/jpeg", "AIzatestkey"))
 
-    assert captured_urls[0].startswith("https://aiplatform.googleapis.com/v1/publishers/google/models/")
-    assert captured_urls[1].startswith("https://generativelanguage.googleapis.com/v1beta/models/")
+    expected_url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+    assert captured_calls[0][0] == expected_url
+    assert captured_calls[0][1]["x-goog-api-key"] == "AQ.testkey"
+    assert captured_calls[1][0] == expected_url
+    assert captured_calls[1][1]["x-goog-api-key"] == "AIzatestkey"

@@ -10,7 +10,24 @@ os.environ["GRADIO_SSR_MODE"] = "false"
 import gradio as gr
 import uvicorn
 
+try:
+    import spaces
+except ImportError:  # Local development outside HF ZeroGPU
+
+    class _NoOpSpaces:
+        @staticmethod
+        def GPU(fn):
+            return fn
+
+    spaces = _NoOpSpaces()
+
 from app.main import app as fastapi_app
+
+
+@spaces.GPU
+def _check_service_status() -> str:
+    return "StokSarjana AI Service is active. Use /health, /predict, /scan-receipt, or /docs."
+
 
 with gr.Blocks(title="StokSarjana AI Service") as demo:
     gr.Markdown(
@@ -24,6 +41,9 @@ Layanan FastAPI untuk **Ayam Geprek Sarjana (Tim A26-CS281 — Asah 2026)**:
 - `GET /docs` — Dokumentasi interaktif Swagger UI.
         """.strip()
     )
+    status_btn = gr.Button("Check Service Status")
+    status_out = gr.Textbox(label="Status", interactive=False)
+    status_btn.click(fn=_check_service_status, outputs=status_out)
 
 app = gr.mount_gradio_app(fastapi_app, demo, path="/", ssr_mode=False)
 

@@ -162,6 +162,8 @@ def tab_ringkasan(
 
     lbl_pakai = "Rata-rata Pemakaian Ayam" if hanya_buka else "Rata-rata Ayam (Kalender)"
     lbl_omzet = "Rata-rata Omzet Harian" if hanya_buka else "Rata-rata Omzet Kalender"
+    omzet_str = rupiah_singkat(float(basis_f["omset"].mean()))
+    omzet_hari_str = f"{omzet_str}/hari" if " " in omzet_str else f"{omzet_str} /hari"
 
     render_kpi_row([
         (lbl_pakai, f"{angka_id(rata_pakai, 1)} potong/hari", kaki_pakai),
@@ -169,7 +171,7 @@ def tab_ringkasan(
         ("Safety Stock Ayam", f"{ss_aktif} potong", kaki_ss),
         (
             lbl_omzet,
-            rupiah_singkat(float(basis_f["omset"].mean())),
+            omzet_hari_str,
             f"Rp{angka_id(par['rp_per_potong'], 0)}/potong · Akurasi {angka_id(100 - par['mape'], 1)}%",
         ),
     ])
@@ -1044,10 +1046,22 @@ def tab_pola(
         s1_val, s2_val = int(s_sub_clean["keluar_shift_1"].sum()), int(s_sub_clean["keluar_shift_2"].sum())
         tot_s = max(1, s1_val + s2_val)
         p1, p2 = round(s1_val / tot_s * 100, 1), round(s2_val / tot_s * 100, 1)
+        n_hari_shift_buka = int(s_all_clean[s_all_clean["keluar_buku"] > 0]["tanggal"].nunique())
+        stok_fisik_sub = (
+            stok_shift_src
+            if sel_potongan == LABEL_TOTAL
+            else stok_shift_src[stok_shift_src["bahan"] == sel_potongan]
+        )
+        n_hari_fisik_buka = int(stok_shift_src[stok_shift_src["pemakaian_aktual_fisik"] > 0]["tanggal"].nunique())
+        tot_fisik_sub = int(stok_fisik_sub["pemakaian_aktual_fisik"].sum())
+        ada_outlier_3nov = (
+            OUTLIER_SHIFT1 in set(stok_shift_src["tanggal"].astype(str))
+            and len(stok_shift_src["tanggal"].unique()) > 1
+        )
 
         render_card_header(
             "Porsi Pemakaian Ayam Shift Pagi vs Sore",
-            f"Shift 1: {angka_id(p1, 1)}% ({angka_id(s1_val, 0)} potong) · Shift 2: {angka_id(p2, 1)}% ({angka_id(s2_val, 0)} potong)",
+            f"Shift 1: {angka_id(p1, 1)}% ({angka_id(s1_val, 0)} potong) · Shift 2: {angka_id(p2, 1)}% ({angka_id(s2_val, 0)} potong) · Basis {n_hari_shift_buka} hari buku bersih ({angka_id(s1_val + s2_val, 0)} potong)",
             right_meta=f"Kurir ayam tiba 10.00–12.00 WIB · Nota ~{par['jam_nota']} WIB",
         )
         if not pakai_irisan_nov:
@@ -1194,11 +1208,19 @@ def tab_pola(
 
         rop_fokus = int(ss_row["rop_pagi_pra_supplier"])
         subjek_shift = "keenam potongan ayam" if sel_potongan == LABEL_TOTAL else f"ayam bagian <strong>{escape(sel_potongan)}</strong>"
+        ket_basis_shift = (
+            f" Angka per shift ini dihitung dari buku keluar dapur pada <strong>{n_hari_shift_buka} hari buka bersih November 2026</strong> "
+            f"(total <strong>{angka_id(s1_val + s2_val, 0)} potong</strong>, tanpa <em>outlier</em> salah tulis Shift 1 tanggal 3 November), "
+            f"sedangkan total pemakaian fisik pada {n_hari_fisik_buka} hari buka tercatat <strong>{angka_id(tot_fisik_sub, 0)} potong</strong>."
+            if ada_outlier_3nov
+            else f" Angka per shift ini dihitung dari buku keluar dapur pada <strong>{n_hari_shift_buka} hari buka terpilih</strong> "
+            f"(total <strong>{angka_id(s1_val + s2_val, 0)} potong</strong> buku keluar dibanding <strong>{angka_id(tot_fisik_sub, 0)} potong</strong> pemakaian fisik)."
+        )
         render_temuan_box(
             "Temuan analisis",
             f"Sebanyak <strong>{angka_id(p1, 1)}%</strong> pemakaian {subjek_shift} habis pada <strong>Shift 1</strong> (pagi hingga pukul 15.00) "
             f"dan <strong>{angka_id(p2, 1)}%</strong> pada Shift 2. Karena kiriman ayam dari pemasok baru datang pukul <strong>10.00–12.00 WIB</strong>, "
-            f"dapur AGS perlu menyiapkan stok ayam siap olah sekitar <strong>{rop_fokus} potong</strong> sejak buka pagi.",
+            f"dapur AGS perlu menyiapkan stok ayam siap olah sekitar <strong>{rop_fokus} potong</strong> sejak buka pagi.{ket_basis_shift}",
         )
 
         if dow_summary_tbl is not None or acad_summary_tbl is not None:
@@ -1980,10 +2002,16 @@ def tab_safety_stock(
         if sel_potongan == LABEL_TOTAL:
             sisa_t = float(ss_row["rata_rata_stok_akhir_nov2026"])
             ss_t = int(ss_row["safety_stock_rekomendasi"])
+            ss_stat_t = int(ss_row["safety_stock_statistik"])
+            std_t = float(ss_row["std_deviasi_harian"])
+            lt_t = float(ss_row["lead_time_hari"])
             rop_t = int(ss_row["rop_pagi_pra_supplier"])
             rasio_t = sisa_t / max(1.0, float(ss_t))
             render_temuan_box(
                 "Temuan analisis",
+                f"Angka safety stock ayam <strong>{ss_t} potong</strong> berasal dari perhitungan statistik W3 pada 25 hari buka November 2026 "
+                f"(service level 95%: <strong>1,645 &times; simpangan baku pemakaian harian {angka_id(std_t, 2)} potong &times; &radic;{angka_id(lt_t, 0)} hari lead time = {ss_stat_t} potong</strong>, "
+                f"dibulatkan ke atas ke kelipatan 10 menjadi <strong>{ss_t} potong</strong>). "
                 f"Rata-rata sisa stok ayam malam di kulkas AGS mencapai <strong>{angka_id(sisa_t, 1)} potong</strong> (<strong>{angka_id(rasio_t, 2)}x</strong> safety stock ayam <strong>{ss_t} potong</strong>) "
                 f"dan melebihi kebutuhan stok ayam siap buka pagi (<strong>{rop_t} potong</strong>). Stok ayam menumpuk karena pesanan ayam harian selama ini masih dipatok rata "
                 "20–40 ekor ayam utuh tanpa melihat sisa stok ayam malam dan naik-turunnya penjualan.",
@@ -1991,6 +2019,8 @@ def tab_safety_stock(
         else:
             sisa_p = float(ss_row["rata_rata_stok_akhir_nov2026"])
             ss_p = int(ss_row["safety_stock_rekomendasi"])
+            std_p = float(ss_row["std_deviasi_harian"])
+            lt_p = float(ss_row["lead_time_hari"])
             rop_p = int(ss_row["rop_pagi_pra_supplier"])
             rasio_p = sisa_p / max(1.0, float(ss_p))
             posisi_txt = (
@@ -2000,6 +2030,8 @@ def tab_safety_stock(
             )
             render_temuan_box(
                 "Temuan analisis",
+                f"Safety stock potongan <strong>{escape(sel_potongan)}</strong> sebesar <strong>{ss_p} potong</strong> dihitung dari rumus W3 pada 25 hari buka November 2026 "
+                f"(service level 95%: <strong>1,645 &times; simpangan baku harian {angka_id(std_p, 2)} potong &times; &radic;{angka_id(lt_p, 0)} hari lead time</strong>, dibulatkan ke atas). "
                 f"Rata-rata sisa stok malam potongan <strong>{escape(sel_potongan)}</strong> tercatat <strong>{angka_id(sisa_p, 1)} potong</strong> "
                 f"(<strong>{angka_id(rasio_p, 2)}x</strong> safety stock <strong>{ss_p} potong</strong>), {posisi_txt}.",
             )

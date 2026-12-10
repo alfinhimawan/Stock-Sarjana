@@ -180,15 +180,15 @@ def tab_ringkasan(
         (
             lbl_omzet,
             omzet_hari_str,
-            f"Rp{angka_id(par['rp_per_potong'], 0)}/potong\nAkurasi kalibrasi {angka_id(100 - par['mape'], 1)}%",
+            "",
         ),
     ])
 
     n_bulan_terfilter = int(basis_f["dt"].dt.to_period("M").nunique())
     sub_basis = (
-        "Rata-rata pemakaian ayam per hari toko buka (satuan potong)"
+        "Rata-rata pemakaian per hari toko buka (potong/hari)"
         if hanya_buka
-        else "Rata-rata pemakaian ayam semua hari kalender termasuk hari tutup (satuan potong)"
+        else "Rata-rata pemakaian semua hari kalender termasuk hari tutup (potong/hari)"
     )
 
     with st.container(border=True, key="ss_card_tren_utama"):
@@ -196,7 +196,7 @@ def tab_ringkasan(
         with c_head:
             render_card_header(
                 "Tren Pemakaian Ayam",
-                "Rentang hingga 1 bulan, menampilkan rincian harian otomatis"
+                "Rincian pemakaian harian (potong/hari)"
                 if n_bulan_terfilter <= 1
                 else sub_basis,
             )
@@ -392,11 +392,10 @@ def tab_ringkasan(
             catatan_geser = "\nGeser bilah di bawah grafik untuk melihat tanggal lainnya." if pakai_zoom else ""
             render_temuan_box(
                 "Temuan analisis",
-                f"Selama {escape(tgl_awal_j)} sampai {escape(tgl_akhir_j)}{_catatan_filter_musim(filter_meta)}, "
-                f"rata-rata pemakaian ayam {'per hari buka' if hanya_buka else 'per hari kalender'} tercatat {angka_id(rata_jendela, 1)} potong/hari.\n"
-                f"Puncak pemakaian ayam mencapai {angka_id(float(puncak_row['pemakaian_terfilter']), 0)} potong pada "
-                f"{escape(str(puncak_row['nama_hari']))}, {escape(tgl_puncak_j)}.\n"
-                f"Jaga cadangan safety stock minimal {int(ss_target)} potong di kulkas.{catatan_geser}",
+                f"Rata-rata pemakaian pada {escape(tgl_awal_j)} - {escape(tgl_akhir_j)}{_catatan_filter_musim(filter_meta)} "
+                f"tercatat {angka_id(rata_jendela, 1)} potong/{'hari buka' if hanya_buka else 'hari kalender'} "
+                f"dengan puncak {angka_id(float(puncak_row['pemakaian_terfilter']), 0)} potong pada {escape(str(puncak_row['nama_hari']))}, {escape(tgl_puncak_j)}.\n"
+                f"Pertahankan sisa stok malam minimal sebesar safety stock {int(ss_target)} potong.{catatan_geser}",
             )
         else:
             basis_f["bulan_tahun"] = basis_f["dt"].dt.to_period("M").dt.to_timestamp()
@@ -411,11 +410,9 @@ def tab_ringkasan(
             )
             m_chart["bulan_label"] = m_chart["bulan_tahun"].dt.strftime("%b %Y").map(bulan_id)
             m_chart["rata_potong"] = m_chart["rata_potong"].round(1)
-            m_chart["tren_3bln"] = m_chart["rata_potong"].rolling(3, min_periods=1).mean().round(1)
 
             x_m = m_chart["bulan_label"].tolist()
             y_m = [float(v) for v in m_chart["rata_potong"].tolist()]
-            y_roll = [float(v) for v in m_chart["tren_3bln"].tolist()]
 
             mark_lines_m: list[dict[str, Any]] = []
             mark_areas_m: list[list[dict[str, Any]]] = []
@@ -444,12 +441,9 @@ def tab_ringkasan(
                 ])
 
             spec_bulanan: dict[str, Any] = {
-                "legend": echarts_legend([
-                    "Rata-rata Pemakaian Ayam Bulanan",
-                    "Tren Pemakaian Ayam 3 Bulan",
-                ]),
+                "legend": echarts_legend(["Rata-rata Pemakaian Ayam Bulanan"]),
                 "tooltip": echarts_tooltip("axis", "line"),
-                "grid": {"top": 44, "right": 28, "bottom": 24, "left": 44, "containLabel": True},
+                "grid": {"top": 42, "right": 28, "bottom": 24, "left": 44, "containLabel": True},
                 "xAxis": {
                     "type": "category",
                     "boundaryGap": False,
@@ -485,64 +479,59 @@ def tab_ringkasan(
                             "label": {"color": "#FFFFFF", "fontSize": 10.5, "fontWeight": 600, "formatter": "{c} potong"},
                             "data": [{"type": "max", "name": "Tertinggi"}],
                         },
-                    },
-                    {
-                        "name": "Tren Pemakaian Ayam 3 Bulan",
-                        "type": "line",
-                        "smooth": 0.35,
-                        "symbol": "none",
-                        "lineStyle": {"color": C_INK, "width": 1.9, "type": "dashed"},
-                        "itemStyle": {"color": C_INK},
-                        "data": y_roll,
-                    },
+                    }
                 ],
             }
             render_echart(
                 spec_bulanan,
                 height=345,
                 key="ec_tren_bulanan",
-                alt="Grafik tren rata-rata pemakaian ayam bulanan dan garis tren 3 bulan sesuai filter aktif",
+                alt="Grafik tren rata-rata pemakaian ayam bulanan sesuai filter aktif",
                 mobile_max_width=480,
                 mobile_option={
                     "legend": {
                         "top": 0,
                         "left": 0,
-                        "itemGap": 8,
                         "itemWidth": 12,
                         "textStyle": {"color": C_MUTED, "fontSize": 10.5},
                     },
-                    "grid": {"top": 58, "right": 20, "bottom": 22, "left": 6, "containLabel": True},
+                    "grid": {"top": 42, "right": 20, "bottom": 22, "left": 6, "containLabel": True},
                     "xAxis": {"axisLabel": {"color": C_MUTED, "fontSize": 10, "hideOverlap": True}},
                     "yAxis": {"axisLabel": {"color": C_MUTED, "fontSize": 10}},
                 },
             )
             yr_means = basis_f.groupby("tahun")["pemakaian_terfilter"].mean().sort_index()
             basis_kata = "hari buka" if hanya_buka else "hari kalender"
+            bln_puncak = m_chart.loc[m_chart["rata_potong"].idxmax()]
+            bln_rendah = m_chart.loc[m_chart["rata_potong"].idxmin()]
+            lbl_bln_max = escape(str(bln_puncak["bulan_label"]))
+            val_bln_max = angka_id(float(bln_puncak["rata_potong"]), 1)
+            lbl_bln_min = escape(str(bln_rendah["bulan_label"]))
+            val_bln_min = angka_id(float(bln_rendah["rata_potong"]), 1)
+
             if len(yr_means) >= 2:
-                parts_yr = [f"{angka_id(float(v), 1)} potong/hari ({int(yr)})" for yr, v in yr_means.items()]
-                arah_kata = "turun" if float(yr_means.iloc[-1]) < float(yr_means.iloc[0]) else "berubah"
-                rangkaian_yr = (
-                    f"{arah_kata} dari {parts_yr[0]} menjadi {parts_yr[1]}"
-                    if len(parts_yr) == 2
-                    else f"{arah_kata} dari {parts_yr[0]} menjadi " + " dan ".join(parts_yr[1:])
-                )
-                ekor_kalimat = (
-                    " setelah akses gerbang kampus di dekat outlet ditutup mulai Juni 2026."
-                    if "Jun 2026" in x_m
-                    else " pada rentang tanggal yang dipilih."
-                )
+                v_awal, yr_awal = float(yr_means.iloc[0]), int(yr_means.index[0])
+                v_akhir, yr_akhir = float(yr_means.iloc[-1]), int(yr_means.index[-1])
+                arah_kata = "turun" if v_akhir < v_awal else "naik"
+                pct_awal = abs((v_akhir - v_awal) / max(1e-6, v_awal)) * 100.0
+                if len(yr_means) >= 3:
+                    awal_str = " dan ".join(
+                        f"{angka_id(float(v), 1)} ({int(yr)})"
+                        for yr, v in list(yr_means.items())[:-1]
+                    )
+                else:
+                    awal_str = f"{angka_id(v_awal, 1)} ({yr_awal})"
                 teks_temuan_tren = (
-                    f"Rata-rata pemakaian ayam per {basis_kata}{_catatan_filter_musim(filter_meta)} {rangkaian_yr}{ekor_kalimat}"
+                    f"Pemakaian tertinggi terjadi pada {lbl_bln_max} ({val_bln_max} potong/{basis_kata}) dan terendah pada {lbl_bln_min} ({val_bln_min} potong/{basis_kata}){_catatan_filter_musim(filter_meta)}, "
+                    f"dengan rata-rata tahunan {arah_kata} {angka_id(pct_awal, 1)}% dari {awal_str} ke {angka_id(v_akhir, 1)} potong/hari ({yr_akhir}).\n"
+                    f"Gunakan rata-rata {yr_akhir} (~{angka_id(v_akhir, 0)} potong/hari) sebagai patokan dasar belanja saat ini."
                 )
             else:
                 yr_only = int(yr_means.index[0])
                 val_only = float(yr_means.iloc[0])
-                bln_puncak = m_chart.loc[m_chart["rata_potong"].idxmax()]
                 teks_temuan_tren = (
-                    f"Rata-rata pemakaian ayam ({basis_kata}) pada {yr_only}{_catatan_filter_musim(filter_meta)} tercatat "
-                    f"{angka_id(val_only, 1)} potong/hari ({len(basis_f)} {basis_kata}).\n"
-                    f"Puncak pemakaian ayam bulanan jatuh pada "
-                    f"{escape(str(bln_puncak['bulan_label']))} ({angka_id(float(bln_puncak['rata_potong']), 1)} potong/hari)."
+                    f"Rata-rata pemakaian tahun {yr_only}{_catatan_filter_musim(filter_meta)} berada di {angka_id(val_only, 1)} potong/{basis_kata}, "
+                    f"tertinggi pada {lbl_bln_max} ({val_bln_max} potong/hari) dan terendah pada {lbl_bln_min} ({val_bln_min} potong/hari)."
                 )
             render_temuan_box("Temuan analisis", teks_temuan_tren)
 
@@ -658,9 +647,9 @@ def tab_pola(
         with st.container(border=True, height="stretch", key="ss_card_pola_hari"):
             render_card_header(
                 "Pola Pemakaian Ayam per Hari",
-                "Rata-rata pemakaian potong ayam per hari toko buka (Senin-Sabtu)\nOutlet tutup rutin setiap hari Minggu"
+                "Rata-rata pemakaian Senin-Sabtu (Minggu tutup rutin)"
                 if hanya_buka
-                else "Rata-rata pemakaian potong ayam semua hari kalender termasuk hari libur/tutup",
+                else "Rata-rata semua hari kalender termasuk hari libur/tutup",
             )
             teks_temuan_dow = (
                 "Tidak ada data hari buka pada filter yang dipilih. Perluas rentang tanggal atau musim kampus di panel kiri."
@@ -828,15 +817,25 @@ def tab_pola(
                 if not buka_dow.empty:
                     puncak_row = buka_dow.loc[buka_dow["rata_potong"].idxmax()]
                     landai_row = buka_dow.loc[buka_dow["rata_potong"].idxmin()]
+                    hari_puncak = escape(str(puncak_row["nama_hari"]))
+                    hari_landai = escape(str(landai_row["nama_hari"]))
+                    atas_rata = [str(h) for h in buka_dow.loc[buka_dow["rata_potong"] >= rata_buka_dow, "nama_hari"]]
+                    bawah_rata = [str(h) for h in buka_dow.loc[buka_dow["rata_potong"] < rata_buka_dow, "nama_hari"]]
+                    rentang_atas = (
+                        f"{escape(atas_rata[0])}-{escape(atas_rata[-1])}"
+                        if len(atas_rata) >= 2
+                        else (escape(atas_rata[0]) if atas_rata else hari_puncak)
+                    )
+                    rentang_bawah = (
+                        f"{escape(bawah_rata[0])}-{escape(bawah_rata[-1])}"
+                        if len(bawah_rata) >= 2
+                        else (escape(bawah_rata[0]) if bawah_rata else hari_landai)
+                    )
                     cat_kalender = "" if hanya_buka else " (dihitung dari seluruh hari kalender termasuk hari libur)"
                     teks_temuan_dow = (
-                        f"Pemakaian ayam paling ramai jatuh pada hari {escape(str(puncak_row['nama_hari']))} "
-                        f"({angka_id(float(puncak_row['rata_potong']), 0)} potong/hari, di atas rata-rata pemakaian ayam "
-                        f"{angka_id(rata_buka_dow, 0)} potong/hari).\n"
-                        f"Pemakaian ayam paling sepi pada hari buka jatuh pada hari {escape(str(landai_row['nama_hari']))} "
-                        f"({angka_id(float(landai_row['rata_potong']), 0)} potong/hari).\n"
-                        f"Outlet AGS tutup rutin setiap hari Minggu"
-                        f"{_catatan_filter_musim(filter_meta)}{cat_kalender}."
+                        f"Permintaan tertinggi jatuh pada {hari_puncak} ({angka_id(float(puncak_row['rata_potong']), 0)} potong/hari), "
+                        f"bertahan di atas rata-rata sepanjang {rentang_atas}, lalu turun pada {rentang_bawah} ({angka_id(float(landai_row['rata_potong']), 0)} potong/hari di {hari_landai}) dan tutup tiap Minggu{_catatan_filter_musim(filter_meta)}{cat_kalender}.\n"
+                        f"Kurangi belanja {rentang_bawah} dan tambah pesanan Sabtu sore untuk stok {hari_puncak} pagi."
                     )
             render_temuan_box("Temuan analisis", teks_temuan_dow)
 
@@ -844,7 +843,7 @@ def tab_pola(
         with st.container(border=True, height="stretch", key="ss_card_pola_kampus"):
             render_card_header(
                 "Kebutuhan Ayam menurut Kalender Kampus",
-                "Perbandingan rata-rata pemakaian ayam hari buka terhadap masa Kuliah Aktif (1,00x)",
+                "Perbandingan terhadap masa Kuliah Aktif (1,00x)",
             )
             open_acad = df_kal[df_kal["is_buka"] == 1]
             teks_temuan_acad = "Tidak ada hari toko buka pada rentang filter ini untuk membandingkan musim kampus."
@@ -1007,33 +1006,39 @@ def tab_pola(
                         },
                     )
 
-                    # Susun narasi satu fakta satu baris hanya dari musim yang sedang aktif dan tampil di grafik
-                    baris_acad = [
-                        f"Rata-rata pemakaian ayam masa Kuliah Aktif tercatat {angka_id(patokan, 0)} potong/hari (patokan 1,00x){_catatan_filter_musim(filter_meta)}."
-                    ]
-                    if "pkkmb_awal_gasal" in skala_map:
-                        baris_acad.append(
-                            f"Kebutuhan ayam saat PKKMB &amp; Awal Kuliah naik menjadi {angka_id(float(skala_map['pkkmb_awal_gasal']), 2)}x "
-                            f"({angka_id(float(rata_map['pkkmb_awal_gasal']), 0)} potong/hari)."
-                        )
+                    # Narasi singkat 1-2 kalimat sesuai musim yang tampil
+                    sepi_parts: list[str] = []
                     if "libur_semester" in skala_map:
-                        baris_acad.append(
-                            f"Kebutuhan ayam saat Libur Semester turun menjadi {angka_id(float(skala_map['libur_semester']), 2)}x "
-                            f"({angka_id(float(rata_map['libur_semester']), 0)} potong/hari)."
+                        sepi_parts.append(
+                            f"{angka_id(float(rata_map['libur_semester']), 0)} potong/hari ({angka_id(float(skala_map['libur_semester']), 2)}x) saat Libur Semester"
                         )
                     if "ramadhan_lebaran" in skala_map:
-                        baris_acad.append(
-                            f"Kebutuhan ayam saat Ramadhan &amp; Lebaran turun menjadi {angka_id(float(skala_map['ramadhan_lebaran']), 2)}x "
-                            f"({angka_id(float(rata_map['ramadhan_lebaran']), 0)} potong/hari)."
+                        sepi_parts.append(
+                            f"{angka_id(float(rata_map['ramadhan_lebaran']), 0)} potong/hari ({angka_id(float(skala_map['ramadhan_lebaran']), 2)}x) saat Ramadhan"
                         )
 
-                    if len(baris_acad) > 1:
-                        teks_temuan_acad = "\n".join(baris_acad)
+                    if len(acad_df) > 1:
+                        if "pkkmb_awal_gasal" in skala_map and sepi_parts:
+                            pct_naik = round((float(skala_map["pkkmb_awal_gasal"]) - 1.0) * 100)
+                            teks_temuan_acad = (
+                                f"Pemakaian naik ke {angka_id(float(rata_map['pkkmb_awal_gasal']), 0)} potong/hari ({angka_id(float(skala_map['pkkmb_awal_gasal']), 2)}x) saat PKKMB "
+                                f"dibanding Kuliah Aktif ({angka_id(patokan, 0)} potong/hari), lalu turun ke {' dan '.join(sepi_parts)}{_catatan_filter_musim(filter_meta)}.\n"
+                                f"Naikkan pesanan ~{pct_naik}% saat PKKMB dan pangkas separuh saat libur kampus atau puasa."
+                            )
+                        elif "pkkmb_awal_gasal" in skala_map:
+                            teks_temuan_acad = (
+                                f"Pemakaian naik ke {angka_id(float(rata_map['pkkmb_awal_gasal']), 0)} potong/hari ({angka_id(float(skala_map['pkkmb_awal_gasal']), 2)}x) saat PKKMB "
+                                f"dibanding Kuliah Aktif ({angka_id(patokan, 0)} potong/hari){_catatan_filter_musim(filter_meta)}."
+                            )
+                        else:
+                            teks_temuan_acad = (
+                                f"Dibanding Kuliah Aktif ({angka_id(patokan, 0)} potong/hari), pemakaian turun ke {' dan '.join(sepi_parts)}{_catatan_filter_musim(filter_meta)}.\n"
+                                "Pangkas pesanan separuh selama periode sepi agar stok tidak mengendap."
+                            )
                     else:
                         row_satu = acad_df.iloc[-1]
                         teks_temuan_acad = (
-                            f"Rentang filter terpilih hanya mencakup masa {escape(str(row_satu['musim']))}.\n"
-                            f"Rata-rata pemakaian ayam harian tercatat {angka_id(float(row_satu['rata_potong']), 0)} potong/hari "
+                            f"Masa {escape(str(row_satu['musim']))} mencatat rata-rata {angka_id(float(row_satu['rata_potong']), 0)} potong/hari "
                             f"({int(row_satu['hari_buka'])} hari buka){_catatan_filter_musim(filter_meta)}."
                         )
             render_temuan_box("Temuan analisis", teks_temuan_acad)
@@ -1055,30 +1060,17 @@ def tab_pola(
         tot_s = max(1, s1_val + s2_val)
         p1, p2 = round(s1_val / tot_s * 100, 1), round(s2_val / tot_s * 100, 1)
         n_hari_shift_buka = int(s_all_clean[s_all_clean["keluar_buku"] > 0]["tanggal"].nunique())
-        stok_fisik_sub = (
-            stok_shift_src
-            if sel_potongan == LABEL_TOTAL
-            else stok_shift_src[stok_shift_src["bahan"] == sel_potongan]
-        )
-        n_hari_fisik_buka = int(stok_shift_src[stok_shift_src["pemakaian_aktual_fisik"] > 0]["tanggal"].nunique())
-        tot_fisik_sub = int(stok_fisik_sub["pemakaian_aktual_fisik"].sum())
-        ada_outlier_3nov = (
-            OUTLIER_SHIFT1 in set(stok_shift_src["tanggal"].astype(str))
-            and len(stok_shift_src["tanggal"].unique()) > 1
-        )
+        hari_pembagi = max(1, n_hari_shift_buka)
+        des_shift = 0 if sel_potongan == LABEL_TOTAL else 1
+        s1_hari_val = round(s1_val / hari_pembagi, des_shift)
+        s2_hari_val = round(s2_val / hari_pembagi, des_shift)
+        s1_hari_str = angka_id(s1_hari_val, des_shift)
+        s2_hari_str = angka_id(s2_hari_val, des_shift)
 
-        jam_nota_fmt = str(par["jam_nota"]).replace(":", ".")
         render_card_header(
             "Porsi Pemakaian Ayam Shift Pagi vs Sore",
-            (
-                f"Shift 1 (pukul 08.00-15.00 WIB): {angka_id(p1, 1)}% ({angka_id(s1_val, 0)} potong)\n"
-                f"Shift 2 (pukul 15.00-20.00 WIB): {angka_id(p2, 1)}% ({angka_id(s2_val, 0)} potong)\n"
-                f"Basis rincian: {n_hari_shift_buka} hari buku bersih ({angka_id(s1_val + s2_val, 0)} potong)"
-            ),
-            right_meta=(
-                "Kiriman pemasok tiba pukul 10.00-12.00 WIB\n"
-                f"Median input nota pukul {jam_nota_fmt} WIB"
-            ),
+            f"Rata-rata {n_hari_shift_buka} hari bersih November 2026",
+            right_meta="Kiriman tiba pukul 10.00-12.00 WIB",
         )
         if not pakai_irisan_nov:
             render_scope_note(
@@ -1086,60 +1078,73 @@ def tab_pola(
                 "Pencatatan stok ayam per shift baru dimulai Nov 2026 (di luar rentang tanggal filter aktif)."
             )
 
+        lbl_donut_s1 = f"Shift 1: {s1_hari_str} potong/hari ({angka_id(p1, 0)}%)"
+        lbl_donut_s2 = f"Shift 2: {s2_hari_str} potong/hari ({angka_id(p2, 0)}%)"
         c_donut, c_per_cut = st.columns([5, 7], vertical_alignment="center")
         with c_donut:
             spec_donut: dict[str, Any] = {
-                "tooltip": {
-                    **echarts_tooltip("item"),
-                    "formatter": "{b}<br/><b>{c} potong ayam</b> ({d}%)",
-                },
+                "tooltip": echarts_tooltip("item"),
                 "legend": {
                     "bottom": 0,
                     "left": "center",
                     "icon": "roundRect",
                     "itemWidth": 12,
                     "itemHeight": 8,
-                    "itemGap": 14,
+                    "itemGap": 12,
                     "textStyle": {"color": C_MUTED, "fontSize": 11.5},
                 },
                 "title": {
                     "text": f"{angka_id(p1, 1)}%",
                     "subtext": "Ayam Habis di Shift 1",
                     "left": "center",
-                    "top": "36%",
+                    "top": "35%",
                     "textStyle": {"fontSize": 25, "fontWeight": 700, "color": C_INK, "fontFamily": FONT_STACK},
                     "subtextStyle": {"fontSize": 11.5, "color": C_MUTED, "fontFamily": FONT_STACK},
                 },
                 "series": [
                     {
-                        "name": "Porsi Pemakaian Ayam per Shift",
+                        "name": "Rata-rata Pemakaian Ayam per Shift",
                         "type": "pie",
-                        "radius": ["56%", "78%"],
-                        "center": ["50%", "45%"],
+                        "radius": ["55%", "77%"],
+                        "center": ["50%", "44%"],
                         "avoidLabelOverlap": True,
                         "itemStyle": {"borderRadius": 8, "borderColor": "#FFFFFF", "borderWidth": 3},
                         "label": {"show": False},
                         "data": [
-                            {"value": s1_val, "name": "Shift 1 (pukul 08.00-15.00 WIB)", "itemStyle": {"color": C_BLUE}},
-                            {"value": s2_val, "name": "Shift 2 (pukul 15.00-20.00 WIB)", "itemStyle": {"color": C_BLUE_PASTEL}},
+                            {
+                                "value": round(s1_val / hari_pembagi, 2),
+                                "name": lbl_donut_s1,
+                                "itemStyle": {"color": C_BLUE},
+                                "tooltip": {
+                                    "formatter": f"Shift 1 (pukul 08.00-15.00 WIB)<br/><b>{s1_hari_str} potong/hari</b> ({angka_id(p1, 1)}%)"
+                                },
+                            },
+                            {
+                                "value": round(s2_val / hari_pembagi, 2),
+                                "name": lbl_donut_s2,
+                                "itemStyle": {"color": C_BLUE_PASTEL},
+                                "tooltip": {
+                                    "formatter": f"Shift 2 (pukul 15.00-20.00 WIB)<br/><b>{s2_hari_str} potong/hari</b> ({angka_id(p2, 1)}%)"
+                                },
+                            },
                         ],
                     }
                 ],
             }
             render_echart(
                 spec_donut,
-                height=260,
+                height=265,
                 key="ec_shift_donut",
-                alt=f"Diagram cincin proporsi pemakaian Shift 1 sebesar {angka_id(p1, 1)} persen dan Shift 2 sebesar {angka_id(p2, 1)} persen",
+                alt=f"Diagram cincin rata-rata pemakaian Shift 1 sebesar {s1_hari_str} potong per hari ({angka_id(p1, 1)} persen) dan Shift 2 sebesar {s2_hari_str} potong per hari ({angka_id(p2, 1)} persen)",
                 mobile_max_width=345,
                 mobile_option={
                     "title": {
-                        "top": "36%",
+                        "top": "33%",
                         "textStyle": {"fontSize": 21, "fontWeight": 700, "color": C_INK, "fontFamily": FONT_STACK},
                         "subtextStyle": {"fontSize": 10.5, "color": C_MUTED, "fontFamily": FONT_STACK},
                     },
-                    "legend": {"bottom": 0, "left": "center", "textStyle": {"color": C_MUTED, "fontSize": 10.5}},
-                    "series": [{"type": "pie", "radius": ["52%", "74%"], "center": ["50%", "45%"]}],
+                    "legend": {"bottom": 0, "left": "center", "itemGap": 6, "textStyle": {"color": C_MUTED, "fontSize": 10.5}},
+                    "series": [{"type": "pie", "radius": ["50%", "72%"], "center": ["50%", "41%"]}],
                 },
             )
 
@@ -1152,43 +1157,60 @@ def tab_pola(
                 .fillna(0)
                 .reset_index()
             )
-            max_cut_tot = max(10.0, float((cut_shift["s1"] + cut_shift["s2"]).max()))
+            cut_shift["s1_hari"] = (cut_shift["s1"] / hari_pembagi).round(1)
+            cut_shift["s2_hari"] = (cut_shift["s2"] / hari_pembagi).round(1)
+            max_cut_tot = max(5.0, float((cut_shift["s1_hari"] + cut_shift["s2_hari"]).max()))
             s1_items = []
             s2_items = []
+            right_cut_shift = []
+            right_cut_shift_mob = []
             for r in cut_shift.itertuples():
                 aktif = sel_potongan in (LABEL_TOTAL, str(r.bahan))
+                tot_cut_h = float(r.s1_hari) + float(r.s2_hari)
                 s1_items.append({
-                    "value": int(r.s1),
+                    "value": float(r.s1_hari),
                     "itemStyle": {
                         "color": C_BLUE if aktif else "rgba(234, 88, 12, 0.30)",
                         "borderRadius": [0, 0, 0, 0],
                     },
                 })
                 s2_items.append({
-                    "value": int(r.s2),
+                    "value": float(r.s2_hari),
                     "itemStyle": {
                         "color": C_BLUE_PASTEL if aktif else "rgba(254, 215, 170, 0.45)",
                         "borderRadius": [0, 6, 6, 0],
                     },
                 })
+                right_cut_shift.append(f"{angka_id(tot_cut_h, 1)} potong/hari")
+                right_cut_shift_mob.append(f"{angka_id(tot_cut_h, 1)}")
 
             spec_cut_shift: dict[str, Any] = {
                 "tooltip": echarts_tooltip("axis", "shadow"),
                 "legend": echarts_legend(["Shift 1 (pukul 08.00-15.00 WIB)", "Shift 2 (pukul 15.00-20.00 WIB)"]),
-                "grid": {"top": 34, "right": 18, "bottom": 10, "left": 10, "containLabel": True},
+                "grid": {"top": 34, "right": 14, "bottom": 10, "left": 10, "containLabel": True},
                 "xAxis": {
                     "type": "value",
                     **nice_axis_scale(max_cut_tot, 1.08),
                     "axisLabel": {"color": C_MUTED, "fontSize": 11},
                     "splitLine": {"lineStyle": {"color": C_GRID, "type": "dashed"}},
                 },
-                "yAxis": {
-                    "type": "category",
-                    "data": cut_shift["bahan"].tolist(),
-                    "axisLine": {"show": False},
-                    "axisTick": {"show": False},
-                    "axisLabel": {"color": C_INK, "fontSize": 11.5},
-                },
+                "yAxis": [
+                    {
+                        "type": "category",
+                        "data": cut_shift["bahan"].tolist(),
+                        "axisLine": {"show": False},
+                        "axisTick": {"show": False},
+                        "axisLabel": {"color": C_INK, "fontSize": 11.5},
+                    },
+                    {
+                        "type": "category",
+                        "position": "right",
+                        "data": right_cut_shift,
+                        "axisLine": {"show": False},
+                        "axisTick": {"show": False},
+                        "axisLabel": {"color": C_INK, "fontSize": 11, "fontWeight": 600, "margin": 10},
+                    },
+                ],
                 "series": [
                     {
                         "name": "Shift 1 (pukul 08.00-15.00 WIB)",
@@ -1206,38 +1228,46 @@ def tab_pola(
                         "itemStyle": {"color": C_BLUE_PASTEL},
                         "data": s2_items,
                     },
+                    dummy_right_yaxis_series(len(cut_shift)),
                 ],
             }
             render_echart(
                 spec_cut_shift,
-                height=260,
+                height=265,
                 key="ec_shift_per_potongan",
-                alt="Grafik batang bertumpuk pemakaian Shift 1 dan Shift 2 untuk enam potongan ayam",
+                alt="Grafik batang bertumpuk rata-rata pemakaian harian Shift 1 dan Shift 2 untuk enam potongan ayam",
                 mobile_max_width=395,
                 mobile_option={
                     "legend": {"top": 0, "left": 0, "itemGap": 8, "textStyle": {"color": C_MUTED, "fontSize": 10}},
-                    "grid": {"top": 48, "right": 12, "bottom": 18, "left": 6, "containLabel": True},
+                    "grid": {"top": 48, "right": 8, "bottom": 18, "left": 6, "containLabel": True},
                     "xAxis": {"axisLabel": {"color": C_MUTED, "fontSize": 10}},
-                    "yAxis": {"axisLabel": {"color": C_INK, "fontSize": 10.5}},
+                    "yAxis": [
+                        {
+                            "type": "category",
+                            "data": cut_shift["bahan"].tolist(),
+                            "axisLine": {"show": False},
+                            "axisTick": {"show": False},
+                            "axisLabel": {"color": C_INK, "fontSize": 10.5},
+                        },
+                        {
+                            "type": "category",
+                            "position": "right",
+                            "data": right_cut_shift_mob,
+                            "axisLine": {"show": False},
+                            "axisTick": {"show": False},
+                            "axisLabel": {"color": C_INK, "fontSize": 10, "fontWeight": 600, "margin": 8},
+                        },
+                    ],
                 },
             )
 
         rop_fokus = int(ss_row["rop_pagi_pra_supplier"])
-        subjek_shift = "keenam potongan ayam" if sel_potongan == LABEL_TOTAL else f"ayam bagian {escape(sel_potongan)}"
-        ket_basis_shift = (
-            f"Angka per shift dihitung dari buku keluar dapur pada {n_hari_shift_buka} hari buka bersih November 2026 "
-            f"(total {angka_id(s1_val + s2_val, 0)} potong, tanpa <em>outlier</em> salah tulis Shift 1 tanggal 3 November), "
-            f"sedangkan total pemakaian fisik pada {n_hari_fisik_buka} hari buka tercatat {angka_id(tot_fisik_sub, 0)} potong."
-            if ada_outlier_3nov
-            else f"Angka per shift dihitung dari buku keluar dapur pada {n_hari_shift_buka} hari buka terpilih "
-            f"(total {angka_id(s1_val + s2_val, 0)} potong buku keluar dibanding {angka_id(tot_fisik_sub, 0)} potong pemakaian fisik)."
-        )
+        subjek_shift = "ayam" if sel_potongan == LABEL_TOTAL else f"potongan {escape(sel_potongan)}"
         render_temuan_box(
             "Temuan analisis",
-            f"Sebanyak {angka_id(p1, 1)}% pemakaian {subjek_shift} habis pada Shift 1 (pukul 08.00-15.00 WIB) "
-            f"dan {angka_id(p2, 1)}% habis pada Shift 2 (pukul 15.00-20.00 WIB).\n"
-            f"Kiriman pemasok tiba pukul 10.00-12.00 WIB sehingga dapur AGS perlu menyiapkan ROP pagi sekitar {rop_fokus} potong sejak buka pukul 08.00 WIB.\n"
-            f"{ket_basis_shift}",
+            f"Shift 1 (pukul 08.00-15.00 WIB) rata-rata menghabiskan {s1_hari_str} potong/hari ({angka_id(p1, 0)}%), "
+            f"sedangkan Shift 2 (pukul 15.00-20.00 WIB) sebesar {s2_hari_str} potong/hari ({angka_id(p2, 0)}%) untuk {subjek_shift}.\n"
+            f"Siapkan minimal {rop_fokus} potong (ROP pagi) sebelum buka pukul 08.00 WIB sambil menunggu kiriman pemasok tiba pukul 10.00-12.00 WIB.",
         )
 
         if dow_summary_tbl is not None or acad_summary_tbl is not None:
@@ -1447,15 +1477,17 @@ def tab_audit(
                     f"\nPotongan ayam {escape(sel_potongan)} terpakai {angka_id(float(row_pot['pemakaian_fisik']), 0)} potong "
                     f"({angka_id(float(row_pot['persen']), 1)}%), berselisih {sel_jatah:+d} potong dari takaran paket pemasok."
                 )
-            menthok_fillet = round(dl_aktual / 2)
-            porsi_jual_bersih = max(0, total_window - menthok_fillet)
+            karkas_rows = part_df[part_df["bahan"].isin(POTONGAN_KARKAS)]
+            maks_selisih_karkas = (
+                int((karkas_rows["pemakaian_fisik"] - karkas_rows["jatah_standar"]).abs().max())
+                if not karkas_rows.empty
+                else 0
+            )
             render_temuan_box(
                 "Temuan analisis",
-                f"Pemakaian lima potongan karkas ayam ({angka_id(total_karkas, 0)} potong) cocok dengan pasokan "
-                f"{ekor_setara} ekor AYAM POTONG 9 SARJANA BEKU (1 ekor karkas = 9 potong, rasio 2:2:2:2:1).\n"
-                f"Potongan Dada Lembut ({dl_aktual} potong = {batch_dl} batch fillet) diolah sendiri di dapur AGS dengan mem-<em>fillet</em> "
-                f"{menthok_fillet} potong Menthok (Dada Lembut = 20 potong per batch fillet dari 10 potong Menthok).\n"
-                f"Total pergerakan keluar 6 buku sebesar {angka_id(total_window, 0)} potong setara {angka_id(porsi_jual_bersih, 0)} porsi ayam siap jual bersih.{sorotan_pot}",
+                f"Lima potongan karkas ({angka_id(total_karkas, 0)} potong) habis merata sesuai rasio paket Ayam Potong 9 pemasok 2:2:2:2:1 "
+                f"({ekor_setara} ekor, selisih maksimal {maks_selisih_karkas} potong), ditambah {angka_id(dl_aktual, 0)} potong Dada Lembut hasil fillet Menthok.\n"
+                f"Pesan ayam dalam paket ekor utuh (1 ekor karkas = 9 potong) tanpa perlu beli potongan eceran terpisah.{sorotan_pot}",
             )
 
     with col2:
@@ -1463,11 +1495,7 @@ def tab_audit(
             sub_fokus_so = "Semua Potongan Ayam" if sel_potongan == LABEL_TOTAL else sel_potongan
             render_card_header(
                 "Audit Selisih Stok Ayam: Buku Dapur vs Stock Opname",
-                (
-                    f"Cakupan: {sub_fokus_so} ({lbl_cakupan_nov})\n"
-                    "Zona hijau menandai batas toleransi selisih stok wajar (±6 potong)\n"
-                    "Batang merah menandai hari dengan anomali pencatatan buku atau spreadsheet"
-                ),
+                f"{sub_fokus_so} ({lbl_cakupan_nov}), pita hijau menandai toleransi wajar ±6 potong",
             )
             stok_sub = (
                 stok_window
@@ -1598,26 +1626,25 @@ def tab_audit(
                 "flag_anomali",
             ]].copy()
 
+            hari_selisih_sub = int((so_daily["selisih_so"] != 0).sum()) if not so_daily.empty else 0
             if sel_potongan == LABEL_TOTAL and is_full_nov:
                 render_temuan_box(
                     "Temuan analisis",
-                    "Selisih stok ayam pada SO sebesar +268 potong berasal dari 4 kejadian (2 di buku dapur &amp; 2 di rumus/sel spreadsheet).\n"
-                    "Kejadian buku dapur meliputi salah tulis ayam keluar Shift 1 pada 3 Nov (+171 potong) serta catatan keluar Dada Lembut tanpa catatan stok masuk pada 23 Nov (+20 potong).\n"
-                    "Kejadian spreadsheet meliputi kolom fisik SO Dada Lembut kosong pada 14-16 Nov (-20/+20 potong) serta rumus Stok Awal ayam yang bergeser ke H-2 pada 26-29 Nov (+67 potong bersih).\n"
-                    "Sisanya sebesar +10 potong merupakan selisih pencatatan harian wajar.",
+                    f"Selisih buku dapur vs fisik kulkas terjadi di {hari_selisih_sub} dari {len(so_daily)} hari SO (+268 potong) dari 4 kejadian (2 di buku dapur &amp; 2 di rumus/sel spreadsheet): "
+                    "salah tulis 3 Nov (+171), sel SO kosong 14-16 Nov (0 bersih), catatan Dada Lembut 23 Nov (+20), dan rumus H-2 pada 26-29 Nov (+67).\n"
+                    "Di luar 4 kejadian tersebut, selisih harian wajar sebulan hanya +10 potong.",
                 )
             else:
                 tot_selisih_sub = int(round(float(so_daily["selisih_so"].sum()))) if not so_daily.empty else 0
-                hari_selisih_sub = int((so_daily["selisih_so"] != 0).sum()) if not so_daily.empty else 0
                 jenis_anom = [ANOMALI_LABEL.get(str(k), str(k)).split(":")[0] for k in anom["flag_anomali"].unique()]
                 rincian_anom = (
                     f"Terdapat {len(anom)} baris dikoreksi ({', '.join(sorted(set(jenis_anom)))})."
                     if not anom.empty
-                    else "Seluruh baris berada dalam batas pencatatan normal."
+                    else "Seluruh baris sesuai dengan hitung fisik kulkas."
                 )
                 render_temuan_box(
                     "Temuan analisis",
-                    f"Pada potongan ayam {escape(sub_fokus_so)} ({escape(lbl_cakupan_nov)}), total selisih stok ayam pada SO tercatat "
+                    f"Selisih buku terhadap SO pada {escape(sub_fokus_so)} ({escape(lbl_cakupan_nov)}) tercatat "
                     f"{tot_selisih_sub:+d} potong di {hari_selisih_sub} dari {len(so_daily)} hari hitung fisik.\n"
                     f"{rincian_anom}",
                 )
@@ -1674,7 +1701,7 @@ def render_kalkulator_belanja(
     with st.container(border=True, key="ss_card_kalkulator_w11"):
         render_card_header(
             "Simulasi Rekomendasi Jumlah Beli Ayam",
-            "Hitung saran pesanan ayam besok dari perkiraan pemakaian ayam, safety stock ayam, dan sisa stok ayam hari ini (satuan potong)",
+            "Saran pesanan besok dari perkiraan pemakaian, safety stock, dan sisa stok hari ini",
         )
 
         total = df_ss[df_ss["nama_bahan"] == LABEL_TOTAL].iloc[0]
@@ -1847,26 +1874,14 @@ def render_kalkulator_belanja(
             )
 
         catatan_sore = (
-            f"\nKarena sisa stok ayam dicek pukul 16.00 WIB ({sim_sisa} potong), perhitungan otomatis dikurangi perkiraan pemakaian ayam Shift 2 sore ini ({est_shift2} potong) sehingga sisa stok ayam malam diperkirakan {stok_efektif} potong."
+            f"\nSisa stok pukul 16.00 WIB ({sim_sisa} potong) otomatis dikurangi perkiraan Shift 2 ({est_shift2} potong) menjadi {stok_efektif} potong."
             if est_shift2 > 0
             else ""
         )
-        if sim_bahan == LABEL_TOTAL and rekom_beli > 0:
-            ek_b = max(1, ekor_pesan)
-            render_temuan_box(
-                "Konversi pesanan pemasok",
-                f"Jumlah beli ayam ini setara {ek_b} ekor AYAM POTONG 9 SARJANA BEKU ({ek_b * 9} potong karkas rasio 2:2:2:2:1, 1 ekor karkas = 9 potong).\n"
-                f"Potongan Dada Lembut diolah di dapur AGS lewat <em>fillet</em> Menthok (Dada Lembut = 20 potong per batch fillet dari 10 potong Menthok).{escape(catatan_sore)}\n"
-                "Order ayam H+1 dengan kiriman pemasok tiba pukul 10.00-12.00 WIB.\n"
-                f"Sebagai pembanding, rata-rata pemakaian ayam 7 hari buka terakhir pada filter aktif (s.d. {escape(tgl_ref_7)}) menyarankan beli {rekom_fallback} potong.",
-            )
-        else:
-            render_temuan_box(
-                "Catatan perhitungan",
-                f"Pembanding rata-rata pemakaian ayam 7 hari buka terakhir pada filter aktif (s.d. {escape(tgl_ref_7)}) menyarankan beli "
-                f"{rekom_fallback} potong.{escape(catatan_sore)}\n"
-                "Order ayam H+1 dengan kiriman pemasok tiba pukul 10.00-12.00 WIB.",
-            )
+        render_temuan_box(
+            "Catatan pesanan",
+            f"Order ayam H+1 tiba pukul 10.00-12.00 WIB. Pembanding rata-rata 7 hari buka terakhir (s.d. {escape(tgl_ref_7)}): {rekom_fallback} potong.{escape(catatan_sore)}",
+        )
 
 
 def tab_safety_stock(
@@ -2034,38 +2049,26 @@ def tab_safety_stock(
         if sel_potongan == LABEL_TOTAL:
             sisa_t = float(ss_row["rata_rata_stok_akhir_nov2026"])
             ss_t = int(ss_row["safety_stock_rekomendasi"])
-            ss_stat_t = int(ss_row["safety_stock_statistik"])
-            std_t = float(ss_row["std_deviasi_harian"])
-            lt_t = float(ss_row["lead_time_hari"])
             rop_t = int(ss_row["rop_pagi_pra_supplier"])
             rasio_t = sisa_t / max(1.0, float(ss_t))
             render_temuan_box(
                 "Temuan analisis",
-                f"Angka safety stock ayam {ss_t} potong berasal dari perhitungan statistik W3 pada 25 hari buka November 2026 "
-                f"(service level 95%: 1,645 &times; simpangan baku pemakaian harian {angka_id(std_t, 2)} potong &times; &radic;{angka_id(lt_t, 0)} hari lead time = {ss_stat_t} potong, "
-                f"dibulatkan ke atas ke kelipatan 10 menjadi {ss_t} potong).\n"
-                f"Rata-rata sisa stok ayam malam di kulkas AGS mencapai {angka_id(sisa_t, 1)} potong ({angka_id(rasio_t, 2)}x safety stock ayam {ss_t} potong) "
-                f"dan melebihi ROP siap buka pagi ({rop_t} potong).\n"
-                "Stok ayam menumpuk karena order ayam H+1 selama ini masih dipatok rata 20-40 ekor ayam utuh tanpa melihat sisa stok ayam malam dan naik-turunnya penjualan.",
+                f"Rata-rata sisa stok malam mencapai {angka_id(sisa_t, 1)} potong ({angka_id(rasio_t, 2)}x safety stock {ss_t} potong dan di atas ROP pagi {rop_t} potong) akibat patokan pesan tetap 20-40 ekor/hari.\n"
+                f"Turunkan sisa malam mendekati safety stock {ss_t} potong dan jaga stok pukul 08.00 WIB minimal {rop_t} potong.",
             )
         else:
             sisa_p = float(ss_row["rata_rata_stok_akhir_nov2026"])
             ss_p = int(ss_row["safety_stock_rekomendasi"])
-            std_p = float(ss_row["std_deviasi_harian"])
-            lt_p = float(ss_row["lead_time_hari"])
             rop_p = int(ss_row["rop_pagi_pra_supplier"])
             rasio_p = sisa_p / max(1.0, float(ss_p))
-            posisi_txt = (
-                f"melebihi ROP siap buka pagi ({rop_p} potong) karena potongan ini ikut terbawa pesanan paket ayam utuh harian"
+            arahan_pot = (
+                f"melampaui ROP pagi ({rop_p} potong); kurangi pesanan saat sisa malam masih jauh di atas {ss_p} potong."
                 if sisa_p > rop_p
-                else f"lebih rendah dari ROP siap buka pagi ({rop_p} potong) karena potongan ini baru di-<em>fillet</em> di dapur AGS sesuai kebutuhan harian"
+                else f"di bawah ROP pagi ({rop_p} potong); siapkan batch fillet pagi agar mencapai minimal {rop_p} potong."
             )
             render_temuan_box(
                 "Temuan analisis",
-                f"Safety stock potongan {escape(sel_potongan)} sebesar {ss_p} potong dihitung dari rumus W3 pada 25 hari buka November 2026 "
-                f"(service level 95%: 1,645 &times; simpangan baku harian {angka_id(std_p, 2)} potong &times; &radic;{angka_id(lt_p, 0)} hari lead time, dibulatkan ke atas).\n"
-                f"Rata-rata sisa stok malam potongan {escape(sel_potongan)} tercatat {angka_id(sisa_p, 1)} potong "
-                f"({angka_id(rasio_p, 2)}x safety stock {ss_p} potong), {posisi_txt}.",
+                f"Rata-rata sisa malam potongan {escape(sel_potongan)} tercatat {angka_id(sisa_p, 1)} potong ({angka_id(rasio_p, 2)}x safety stock {ss_p} potong), {arahan_pot}",
             )
 
         with st.expander("Tabel parameter safety stock ayam"):
@@ -2173,10 +2176,7 @@ def tab_evaluasi(
         with c_title:
             render_card_header(
                 "Pemakaian Ayam Aktual vs Prediksi (Potong/Hari)",
-                (
-                    f"Cakupan: {ket_pot_eval}\n"
-                    "Perbandingan pemakaian ayam harian sebenarnya dengan prediksi Random Forest + Kalender UNY"
-                ),
+                f"Pemakaian harian aktual vs prediksi Random Forest + Kalender UNY ({ket_pot_eval})",
             )
         with c_pick:
             sel_seg = st.selectbox(
@@ -2311,17 +2311,13 @@ def tab_evaluasi(
         )
         render_temuan_box(
             "Temuan analisis",
-            f"Pada periode {escape(SEGMEN_EVAL_LABEL.get(sel_seg, sel_seg))} ({escape(ket_pot_eval)}), "
-            "prediksi pemakaian ayam dari Random Forest + Kalender UNY mampu mengikuti pola ramai di awal pekan serta jadwal tutup rutin hari Minggu tanpa menghasilkan angka prediksi negatif.",
+            f"Kurva Random Forest + Kalender UNY mengikuti pola aktual awal pekan dan tutup rutin hari Minggu (0 potong) pada {escape(SEGMEN_EVAL_LABEL.get(sel_seg, sel_seg))} ({escape(ket_pot_eval)}).",
         )
 
     with st.container(border=True, key="ss_card_eval_model"):
         render_card_header(
             f"Perbandingan Selisih Prediksi Pemakaian Ayam: {SEGMEN_EVAL_LABEL.get(sel_seg, sel_seg)}",
-            (
-                f"Cakupan: {ket_pot_eval}\n"
-                "Rata-rata selisih prediksi pemakaian ayam harian (MAE) dan selisih hari lonjakan (RMSE) dalam potong/hari"
-            ),
+            f"Rata-rata selisih harian (MAE) dan hari lonjakan (RMSE) dalam potong/hari ({ket_pot_eval})",
         )
 
         eval_sub = df_eval[df_eval["segmen_evaluasi"] == sel_seg].copy()
@@ -2482,18 +2478,14 @@ def tab_evaluasi(
 
         if sel_seg.startswith("val ("):
             teks_temuan_eval = (
-                f"Pada masa awal setelah penutupan gerbang kampus ({escape(seg_lbl_short)}), fitur kalender memangkas selisih rata-rata prediksi pemakaian ayam (MAE) Random Forest "
-                f"dari {angka_id(float(rf_nokal_row['mae']), 2)} menjadi {angka_id(float(rf_kal_row['mae']), 2)} potong/hari.\n"
-                f"Pada masa penyesuaian ini, rata-rata pemakaian ayam 4 minggu terakhir ({angka_id(float(bl28_row['mae']), 2)} potong/hari) masih sedikit lebih dekat "
-                "karena cepat mengikuti jadwal tutup sementara outlet di hari Sabtu."
+                f"Fitur kalender menurunkan MAE Random Forest dari {angka_id(float(rf_nokal_row['mae']), 2)} ke {angka_id(float(rf_kal_row['mae']), 2)} potong/hari pada {escape(seg_lbl_short)}, "
+                f"sementara rata-rata 4 minggu terakhir mencatat {angka_id(float(bl28_row['mae']), 2)} potong/hari karena cepat mengikuti tutup sementara hari Sabtu."
             )
         else:
             ek_info = f" (~{angka_id(float(rf_kal_row['setara_ekor']), 1)} ekor)" if sel_potongan == LABEL_TOTAL else ""
             teks_temuan_eval = (
-                f"Pada periode {escape(seg_lbl_short)}, model dengan fitur kalender akademik UNY dan penanda penutupan gerbang "
-                f"menghasilkan selisih prediksi pemakaian ayam paling kecil dengan MAE {angka_id(float(rf_kal_row['mae']), 2)} potong/hari{ek_info}.\n"
-                f"Hasil prediksi ini lebih akurat dibanding rata-rata pemakaian ayam 4 minggu terakhir ({angka_id(float(bl28_row['mae']), 2)} potong/hari) maupun Random Forest tanpa fitur kalender "
-                f"({angka_id(float(rf_nokal_row['mae']), 2)} potong/hari)."
+                f"Random Forest + Kalender UNY paling akurat dengan MAE {angka_id(float(rf_kal_row['mae']), 2)} potong/hari{ek_info}, "
+                f"mengungguli rata-rata 4 minggu terakhir ({angka_id(float(bl28_row['mae']), 2)} potong/hari) dan model tanpa kalender ({angka_id(float(rf_nokal_row['mae']), 2)} potong/hari)."
             )
         render_temuan_box("Temuan analisis", teks_temuan_eval)
 
@@ -2549,18 +2541,13 @@ def main() -> None:
     n_buka_kal = int((df_kal["is_buka"] == 1).sum())
     n_tutup_kal = int((df_kal["is_buka"] == 0).sum())
 
-    rentang_teks = bulan_id(f"{start_d.strftime('%d %b %Y')} sampai {end_d.strftime('%d %b %Y')}")
+    rentang_teks = bulan_id(f"{start_d.strftime('%d %b %Y')} - {end_d.strftime('%d %b %Y')}")
     fokus_teks = "Semua Potongan Ayam" if sel_potongan == LABEL_TOTAL else sel_potongan
     if filter_meta["hanya_buka"]:
-        header_sub_lines = [
-            f"Bagian ayam: {fokus_teks}",
-            f"Cakupan: {angka_id(len(df_f), 0)} hari buka ({rentang_teks})",
-        ]
+        header_sub_lines = [f"{fokus_teks} ({angka_id(len(df_f), 0)} hari buka, {rentang_teks})"]
     else:
         header_sub_lines = [
-            f"Bagian ayam: {fokus_teks}",
-            f"Cakupan: {angka_id(len(df_f), 0)} hari kalender ({rentang_teks})",
-            f"Rincian hari: {angka_id(n_buka_kal, 0)} hari buka dan {angka_id(n_tutup_kal, 0)} hari tutup",
+            f"{fokus_teks} ({angka_id(n_buka_kal, 0)} hari buka, {angka_id(n_tutup_kal, 0)} hari tutup, {rentang_teks})"
         ]
     if filter_meta["musim_dikecualikan"]:
         header_sub_lines.append(f"Filter menyembunyikan: {', '.join(filter_meta['musim_dikecualikan'])}")

@@ -461,7 +461,7 @@ def inject_figma_styles() -> None:
             box-shadow: 0 2px 12px -3px rgba(28, 25, 23, 0.045), 0 1px 2px rgba(28, 25, 23, 0.025);
             display: flex;
             flex-direction: column;
-            justify-content: space-between;
+            justify-content: flex-start;
             transition: box-shadow 180ms ease;
           }
           .ss-kpi-card:hover {
@@ -505,21 +505,21 @@ def inject_figma_styles() -> None:
             font-weight: 600;
             color: #6E6E73;
             letter-spacing: -0.01em;
-            margin-left: 3px;
+            margin-left: 1px;
           }
           .ss-kpi-unit-accent {
             font-size: 16px;
             font-weight: 600;
             color: #C2410C;
             letter-spacing: -0.01em;
-            margin-left: 3px;
+            margin-left: 1px;
           }
           .ss-kpi-foot {
             font-size: 12px;
             font-weight: 400;
             color: #6E6E73;
             line-height: 17px;
-            margin: 0;
+            margin: auto 0 0 0;
           }
           .ss-pill-blue {
             display: inline-flex;
@@ -982,10 +982,10 @@ def _format_kpi_value_html(value: str) -> str:
     """Pisahkan angka utama (29px tebal) dan satuan pendamping (15px abu/aksen) persis AnalyticsDashboardPage.jsx."""
     m_paren = re.match(r"^(.+?)\s+(\([^)]+\))$", value.strip())
     if m_paren:
-        return f'{escape(m_paren.group(1))}<span class="ss-kpi-unit-accent">{escape(m_paren.group(2))}</span>'
+        return f'{escape(m_paren.group(1))} <span class="ss-kpi-unit-accent">{escape(m_paren.group(2))}</span>'
     m_unit = re.match(r"^(Rp[\d.,]+|[\d.,]+)\s+(.+)$", value.strip())
     if m_unit:
-        return f'{escape(m_unit.group(1))}<span class="ss-kpi-unit">{escape(m_unit.group(2))}</span>'
+        return f'{escape(m_unit.group(1))} <span class="ss-kpi-unit">{escape(m_unit.group(2))}</span>'
     return escape(value)
 
 
@@ -1008,7 +1008,8 @@ def render_kpi_row(items: list[tuple[str, str, str]]) -> None:
         bg, fg = badge_tones[idx % len(badge_tones)]
         icon_html = svg_img(badge_paths[idx % len(badge_paths)], fg, 17)
         val_html = _format_kpi_value_html(value)
-        foot_html = "<br/>".join(escape(ln.strip()) for ln in foot.splitlines() if ln.strip())
+        foot_lines = "<br/>".join(escape(ln.strip()) for ln in foot.splitlines() if ln.strip())
+        foot_block = f'<p class="ss-kpi-foot">{foot_lines}</p>' if foot_lines else ""
         cards_html.append(
             f'<div class="ss-kpi-card">'
             f'<div class="ss-kpi-top">'
@@ -1016,7 +1017,7 @@ def render_kpi_row(items: list[tuple[str, str, str]]) -> None:
             f'<span class="ss-kpi-badge" style="background:{bg};" aria-hidden="true">{icon_html}</span>'
             f"</div>"
             f'<p class="ss-kpi-value">{val_html}</p>'
-            f'<p class="ss-kpi-foot">{foot_html}</p>'
+            f"{foot_block}"
             f"</div>"
         )
     st.html(f'<div class="ss-kpi-grid">{"".join(cards_html)}</div>')
